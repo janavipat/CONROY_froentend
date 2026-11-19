@@ -79,14 +79,12 @@ export default async function HomePage() {
         ctaLabel="Shop all denim"
       />
 
-      {/* 3a — Denim campaign. On phones the crop keeps the right-hand side,
-          where the "Outdoors" lettering is. */}
+      {/* 3a — Denim campaign. */}
       <PhotoBanner
         src="/brand/banner-outdoors.jpg"
         alt="Styled for the outdoors — three men in CONROY denim by a haystack and a horse paddock"
         href="/denim"
         label="Styled for the outdoors — shop the denim collection"
-        mobilePosition="right"
       />
 
       {/* 4 — Best Sellers. Admin-curated; renders nothing until something is

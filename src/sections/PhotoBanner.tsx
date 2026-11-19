@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { preload } from "react-dom";
-import { cn } from "@/utils/cn";
 
 /**
  * Widths of the pre-built WebP copies in /brand/campaign/, made from the
@@ -9,23 +8,20 @@ import { cn } from "@/utils/cn";
  */
 const CAMPAIGN_WIDTHS = [828, 1080, 1440, 2000];
 
-/**
- * How wide the photograph is drawn. From 640px up it is the full viewport
- * width. Below that the 3:2 crop is cover-fitted, so the image is drawn wider
- * than the screen: (2000/1091) ÷ (3/2) ≈ 1.22 × the viewport. Saying "100vw"
- * there made phones fetch a copy ~20% too narrow and enlarge it.
- */
-const SIZES = "(min-width: 640px) 100vw, 123vw";
+/** Always drawn at the full viewport width, never wider (see the frame below). */
+const SIZES = "100vw";
 
 /**
  * A full-width campaign photograph that links to a collection.
  *
  * The campaign artwork carries its own headline and "check out" line, so
  * nothing is overlaid and there is no darkening veil: the picture is the
- * banner. On desktop it is shown whole, at its own 2000 × 1091 proportion, so
- * the lettering is never cropped. Phones get a taller 3:2 frame (the full
- * proportion would leave a strip barely 200px high); `mobilePosition` picks
- * which part of the frame that crop keeps.
+ * banner. It is shown whole at every width, in a frame of its own 2000 × 1091
+ * proportion, so object-cover has nothing to trim. Phones used to get a
+ * taller 3:2 frame, which cut 18% of the width away — the edges of the
+ * lettering and, on the Outdoors banner, the man in the chair. These are
+ * landscape artworks and no portrait version exists, so on a phone the whole
+ * composition is shown, shorter, rather than a crop of it.
  *
  * Served from pre-built static files rather than the Next.js image optimizer.
  * The optimizer is capped at 1080px and quality 75 on this site to stay inside
@@ -41,7 +37,6 @@ export function PhotoBanner({
   href,
   label,
   priority = false,
-  mobilePosition = "center",
   className,
 }: {
   src: string;
@@ -50,7 +45,6 @@ export function PhotoBanner({
   /** Accessible name for the link — where it goes, not what the photo shows. */
   label: string;
   priority?: boolean;
-  mobilePosition?: "left" | "center" | "right";
   className?: string;
 }) {
   // "/brand/hero-comfort.jpg" → "/brand/campaign/hero-comfort"
@@ -74,12 +68,13 @@ export function PhotoBanner({
       <Link
         href={href}
         aria-label={label}
-        className="group relative block aspect-[3/2] w-full overflow-hidden bg-mist sm:aspect-[2000/1091] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+        className="group relative block aspect-[2000/1091] w-full overflow-hidden bg-mist focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
       >
         <picture>
           <source type="image/webp" srcSet={srcSet} sizes={SIZES} />
           {/* A plain img: next/image would route it back through the capped
-              optimizer. Width/height give the browser the proportion. */}          <img
+              optimizer. Width/height give the browser the proportion. */}
+          <img
             src={src}
             alt={alt}
             width={2000}
@@ -88,12 +83,7 @@ export function PhotoBanner({
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "auto"}
             decoding="async"
-            className={cn(
-              "absolute inset-0 h-full w-full object-cover transition-transform duration-(--duration-slow) ease-[var(--ease-luxe)] group-hover:scale-[1.015] sm:object-center",
-              mobilePosition === "left" && "object-left",
-              mobilePosition === "center" && "object-center",
-              mobilePosition === "right" && "object-right",
-            )}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-(--duration-slow) ease-[var(--ease-luxe)] group-hover:scale-[1.015]"
           />
         </picture>
       </Link>
