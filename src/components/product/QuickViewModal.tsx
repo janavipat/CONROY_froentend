@@ -22,13 +22,14 @@ export function QuickViewModal({
   return (
     <Modal open={open} onClose={onClose} label={`Quick view: ${product.title}`} className="max-h-[90vh] w-full max-w-3xl overflow-y-auto">
       <div className="grid sm:grid-cols-2">
-        <div className="relative aspect-[4/5] bg-mist">
+        {/* 2:3, the photographs' own proportion — 4:5 cut off head and shoes. */}
+        <div className="relative aspect-[2/3] bg-mist">
           <SafeImage
             src={product.images[0].src}
             alt={product.images[0].alt}
             fill
             sizes="(max-width: 640px) 100vw, 384px"
-            className="object-cover"
+            className="object-contain"
           />
         </div>
         <div className="flex flex-col gap-4 p-6 sm:p-8">

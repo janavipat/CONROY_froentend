@@ -12,8 +12,8 @@ export function ProductGallery({ images }: { images: ProductImage[] }) {
     /* lg:items-start is load-bearing. The gallery is a grid item, so it
        stretches to the row height set by the taller info column, and a flex
        row stretches its children to match — which overrode the main image's
-       aspect-[4/5] and let the image grow as tall as the copy beside it.
-       Starting the items keeps the declared 4:5 ratio, so every product gets
+       aspect ratio and let the image grow as tall as the copy beside it.
+       Starting the items keeps the declared 2:3 ratio, so every product gets
        the same frame regardless of how much description it carries.
        Only from lg: below that the gallery is a column and stretch is what
        makes the image span the full width. */
@@ -42,8 +42,10 @@ export function ProductGallery({ images }: { images: ProductImage[] }) {
         ))}
       </div>
 
-      {/* Main image */}
-      <div className="relative aspect-[4/5] min-w-0 flex-1 overflow-hidden rounded-media bg-mist">
+      {/* Main image. 2:3 is the photographs' own proportion; the 4:5 frame
+          this replaced cut ~17% off the top and bottom — the model's head and
+          shoes. object-contain keeps a photo that isn't exactly 2:3 whole. */}
+      <div className="relative aspect-[2/3] min-w-0 flex-1 overflow-hidden rounded-media bg-mist">
         <SafeImage
           key={images[active].src}
           src={images[active].src}
@@ -51,7 +53,7 @@ export function ProductGallery({ images }: { images: ProductImage[] }) {
           fill
           priority
           sizes="(max-width: 1024px) 100vw, 50vw"
-          className="object-cover"
+          className="object-contain"
         />
       </div>
     </div>

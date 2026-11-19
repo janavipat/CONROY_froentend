@@ -32,10 +32,13 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   return (
     <>
       <article className="group flex flex-col">
-        {/* 3:4 — a taller frame reads as editorial, and it is the crop the
-            studio photography was shot for. The mist ground matches the
-            backdrop in those frames, so the fill never shows as a seam. */}
-        <div className="relative aspect-[3/4] overflow-hidden bg-mist">
+        {/* 2:3 — the proportion the studio photography is actually shot at
+            (1333×2000, 1067×1600, 3333×5000). The old 3:4 frame was wider
+            than the photos, so object-cover trimmed ~11% off the top and
+            bottom — the model's hair and shoes. object-contain keeps the
+            odd photo that isn't exactly 2:3 whole too; the mist ground matches
+            the studio backdrop, so any sliver of fill never shows as a seam. */}
+        <div className="relative aspect-[2/3] overflow-hidden bg-mist">
           <Link href={`/products/${product.handle}`} aria-label={product.title}>
             {primaryFailed ? (
               /* A failed photograph used to paint the browser's own alt text
@@ -57,7 +60,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
                   priority={priority}
                   onError={() => setPrimaryFailed(true)}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  className="object-cover transition-[opacity,transform] duration-(--duration-slow) ease-[var(--ease-luxe)] group-hover:scale-[1.03] group-hover:opacity-0"
+                  className="object-contain transition-[opacity,transform] duration-(--duration-slow) ease-[var(--ease-luxe)] group-hover:scale-[1.03] group-hover:opacity-0"
                 />
                 {!secondaryFailed && (
                   <SafeImage
@@ -66,7 +69,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
                     fill
                     onError={() => setSecondaryFailed(true)}
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    className="object-cover opacity-0 transition-[opacity,transform] duration-(--duration-slow) ease-[var(--ease-luxe)] group-hover:scale-[1.03] group-hover:opacity-100"
+                    className="object-contain opacity-0 transition-[opacity,transform] duration-(--duration-slow) ease-[var(--ease-luxe)] group-hover:scale-[1.03] group-hover:opacity-100"
                   />
                 )}
               </>

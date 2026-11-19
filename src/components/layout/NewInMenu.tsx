@@ -81,14 +81,15 @@ export function NewInMenu({
               onClick={onNavigate}
               className="group block"
             >
-              <div className="relative aspect-[3/4] overflow-hidden bg-mist">
+              {/* 2:3, the photographs' own proportion, as on the product cards. */}
+              <div className="relative aspect-[2/3] overflow-hidden bg-mist">
                 {p.image && (
                   <SafeImage
                     src={p.image}
                     alt={p.title}
                     fill
                     sizes="184px"
-                    className="object-cover transition-transform duration-(--duration-slow) ease-[var(--ease-luxe)] group-hover:scale-[1.04]"
+                    className="object-contain transition-transform duration-(--duration-slow) ease-[var(--ease-luxe)] group-hover:scale-[1.04]"
                   />
                 )}
               </div>
