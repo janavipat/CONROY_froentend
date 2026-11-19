@@ -5,6 +5,9 @@ import { ArrowRightIcon } from "@/components/ui/Icons";
 
 const CDN = "https://cdn.shopify.com/s/files/1/0763/6248/1899/files";
 
+/** An image panel shaped like the photographs it holds (see the left panel). */
+const PANEL = "relative aspect-[2/3] lg:max-h-[52rem] lg:w-full";
+
 /**
  * "Heritage Icons" — a three-panel editorial story: a full-height image either
  * side of a soft centre panel carrying the narrative. Modelled on
@@ -14,14 +17,21 @@ export function HeritageStory() {
   return (
     <section aria-labelledby="heritage-story-title">
       <div className="grid lg:grid-cols-[1.1fr_1fr_1.1fr]">
-        {/* Left — lifestyle image */}
-        <Reveal className="relative aspect-[4/5] lg:aspect-auto lg:min-h-[44rem]">
+        {/* Left — lifestyle image.
+            Both photographs are full-length studio shots (~2:3). The panels
+            used to be 4:5 on phones and a fixed 44rem tall on desktop, and
+            object-cover cut the head and shoes off to fill them. The panels
+            are now 2:3 and the photograph is contained, so it is always shown
+            whole; the ground is the photograph's own backdrop grey, so where
+            a panel is a touch wider than the photo (or capped at 52rem on very
+            wide screens) the backdrop simply continues. */}
+        <Reveal className={`${PANEL} bg-[#d5d5d7]`}>
           <SafeImage
             src={`${CDN}/4_1_jpg.jpg?v=1771951309`}
             alt="CONROY Bleu Heritage — indigo denim, relaxed fit"
             fill
             sizes="(max-width: 1024px) 100vw, 35vw"
-            className="object-cover"
+            className="object-contain"
           />
         </Reveal>
 
@@ -66,13 +76,13 @@ export function HeritageStory() {
         </Reveal>
 
         {/* Right — companion image */}
-        <Reveal index={2} className="relative aspect-[4/5] lg:aspect-auto lg:min-h-[44rem]">
+        <Reveal index={2} className={`${PANEL} bg-[#d5d5d7]`}>
           <SafeImage
             src={`${CDN}/3_3_jpg.jpg?v=1771951023`}
             alt="CONROY Noir Classique — washed black denim"
             fill
             sizes="(max-width: 1024px) 100vw, 35vw"
-            className="object-cover"
+            className="object-contain"
           />
         </Reveal>
       </div>

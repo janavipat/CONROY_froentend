@@ -65,18 +65,25 @@ export function EditBanner({
     <section className={cn(band, "py-section-sm")}>
       <Container>
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
+          {/* The photograph at its own proportion, never cropped. It is a
+              full-length studio shot (2:3), and the fixed 4:5 frame this
+              replaced — 3:2 on tablets — cut the head and shoes off with
+              object-cover. Capped at 440px so it stays about as tall as the
+              old frame and balanced against the copy; width/height only give
+              the browser a 2:3 placeholder until the real image arrives. */}
           <Reveal
             className={cn(
-              "relative aspect-[4/5] overflow-hidden bg-mist sm:aspect-[3/2] lg:aspect-[4/5]",
+              "relative mx-auto w-full max-w-[440px] overflow-hidden bg-mist",
               imageSide === "right" && "lg:order-last",
             )}
           >
             <SafeImage
               src={image}
               alt={imageAlt}
-              fill
-              sizes="(max-width: 1024px) 100vw, 45vw"
-              className="object-cover"
+              width={1333}
+              height={2000}
+              sizes="(max-width: 480px) 100vw, 440px"
+              className="block h-auto w-full"
             />
           </Reveal>
 
