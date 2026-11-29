@@ -461,8 +461,9 @@ export function OrdersTable() {
                           <span className="flex flex-col leading-tight">
                             <span className="font-mono text-xs text-ink-soft">{o.waybill}</span>
                             <span className="text-[0.6875rem] text-stone">
-                              {o.shipment?.courierName ?? o.shipment?.providerLabel ?? ""}
-                              {o.shipment?.provider === "delhivery" ? " · Delhivery (before switch)" : ""}
+                              {o.shipment?.provider === "delhivery"
+                                ? "Delhivery (before switch)"
+                                : (o.shipment?.courierName ?? "")}
                             </span>
                           </span>
                         ) : cancelled ? (

@@ -31,7 +31,7 @@ function Field({ label, value, mono }: { label: string; value: React.ReactNode; 
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
       <dt className="min-w-0 text-[0.8125rem] text-[#737373]">{label}</dt>
-      <dd className={cn("min-w-0 truncate text-right text-[0.8125rem] text-[#171717]", mono && "font-mono text-[0.75rem]")}>{value ?? "—"}</dd>
+      <dd className={cn("min-w-0 break-words text-right text-[0.8125rem] text-[#171717]", mono && "font-mono text-[0.75rem]")}>{value ?? "—"}</dd>
     </div>
   );
 }
