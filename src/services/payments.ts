@@ -1,6 +1,6 @@
 import { api } from "./api";
 import type { CartItem } from "@/types";
-import type { ShipAddress } from "./orders";
+import { apiErrorText, type ShipAddress } from "./orders";
 
 export interface RazorpayOrderResponse {
   ok: boolean;
@@ -55,22 +55,40 @@ export async function verifyRazorpayPayment(payload: {
   razorpayPaymentId: string;
   razorpaySignature: string;
 }): Promise<VerifyResult> {
-  const { data } = await api.post<{ ok: boolean; message: string; data?: { id: string } }>(
-    "/payments/razorpay/verify",
-    {
-      email: payload.email,
-      phone: payload.phone ?? undefined,
-      fullName: payload.fullName?.trim() || undefined,
-      shippingAddress: payload.shippingAddress?.trim() || undefined,
-      shipAddress: payload.shipAddress,
-      code: payload.code?.trim() || undefined,
-      items: toApiItems(payload.items),
-      razorpayOrderId: payload.razorpayOrderId,
-      razorpayPaymentId: payload.razorpayPaymentId,
-      razorpaySignature: payload.razorpaySignature,
-    },
-  );
-  return { ok: data.ok, message: data.message, orderId: data.data?.id };
+  try {
+    const { data } = await api.post<{ ok: boolean; message: string; data?: { id: string } }>(
+      "/payments/razorpay/verify",
+      {
+        email: payload.email,
+        phone: payload.phone ?? undefined,
+        fullName: payload.fullName?.trim() || undefined,
+        shippingAddress: payload.shippingAddress?.trim() || undefined,
+        shipAddress: payload.shipAddress,
+        code: payload.code?.trim() || undefined,
+        items: toApiItems(payload.items),
+        razorpayOrderId: payload.razorpayOrderId,
+        razorpayPaymentId: payload.razorpayPaymentId,
+        razorpaySignature: payload.razorpaySignature,
+      },
+    );
+    return { ok: data.ok, message: data.message, orderId: data.data?.id };
+  } catch (err) {
+    // The customer has already paid by this point. Say so, and give them the
+    // payment reference, so they don't pay a second time.
+    const ref = `Payment reference: ${payload.razorpayPaymentId}.`;
+    const response = (err as { response?: { data?: unknown } } | null)?.response;
+    if (!response) {
+      return {
+        ok: false,
+        message: `Your payment went through, but we couldn't confirm your order — the connection dropped. Please don't pay again: check My orders, or contact us with this reference. ${ref}`,
+      };
+    }
+    const reason = apiErrorText(response.data);
+    return {
+      ok: false,
+      message: `${reason ?? "We couldn't confirm your order after payment."} Please don't pay again — contact us with this reference. ${ref}`,
+    };
+  }
 }
 
 /* ─────────────────────────── Checkout widget ──────────────────────────────── */

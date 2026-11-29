@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth/auth-context";
-import { createOrder, type PaymentMethod, type ShipAddress } from "@/services/orders";
+import { apiErrorText, createOrder, type PaymentMethod, type ShipAddress } from "@/services/orders";
 import {
   createRazorpayOrder,
   verifyRazorpayPayment,
@@ -669,7 +669,11 @@ export default function PaymentPage() {
       }
     } catch (err) {
       setProcessing(false);
-      setError(err instanceof Error ? err.message : "Payment failed. Please try again.");
+      // Reached before any payment is taken (creating the Razorpay order,
+      // loading the widget): show the server's reason rather than axios's
+      // "Request failed with status code …".
+      const serverReason = apiErrorText((err as { response?: { data?: unknown } } | null)?.response?.data);
+      setError(serverReason ?? (err instanceof Error ? err.message : "Payment failed. Please try again."));
     }
   }
 

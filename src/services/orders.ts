@@ -167,10 +167,41 @@ export async function createOrder(input: OrderInput): Promise<CreateOrderResult>
       payload,
     );
     return { ok: data.ok, message: data.message, orderId: data.data?.id };
-  } catch {
-    // Backend offline — acknowledge locally so the demo checkout still completes.
-    return { ok: true, message: "Order placed (demo mode — backend not connected)." };
+  } catch (err) {
+    // Never report success for an order the server did not confirm. This used
+    // to answer { ok: true } for ANY failure (a refused session, a validation
+    // error, a server error, a timeout), so customers were shown "Order
+    // confirmed" for orders that were never saved.
+    return { ok: false, message: orderErrorMessage(err) };
   }
+}
+
+/**
+ * What to tell the customer when placing the order failed. A reply from the
+ * server carries its own reason. No reply at all (timeout, dropped
+ * connection) is different: the order may still have been saved, so the
+ * customer is asked to check before trying again rather than to retry blindly.
+ */
+export function orderErrorMessage(err: unknown): string {
+  const response = (err as { response?: { status?: number; data?: unknown } } | null)?.response;
+  if (!response) {
+    return "We couldn't confirm your order — the connection dropped before the store replied. Please check My orders before trying again, so you aren't charged or sent the same order twice.";
+  }
+  return apiErrorText(response.data) ?? "We couldn't place your order. Please try again.";
+}
+
+/** The server's own reason from an error reply ({ error } / { message }, plus validation details), if any. */
+export function apiErrorText(data: unknown): string | null {
+  const body = data as { error?: unknown; message?: unknown; details?: { path?: string; message?: string }[] } | null;
+  const reason = typeof body?.error === "string" ? body.error : typeof body?.message === "string" ? body.message : "";
+  if (!reason) return null;
+  const details = Array.isArray(body?.details)
+    ? body.details
+        .map((d) => [d?.path, d?.message].filter(Boolean).join(": "))
+        .filter(Boolean)
+        .join("; ")
+    : "";
+  return details ? `${reason} (${details})` : reason;
 }
 
 export interface CancelOrderInput {
