@@ -12,6 +12,7 @@ import { formatCurrency } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import { ChevronLeftIcon, ReceiptIcon, ArrowRightIcon } from "@/components/ui/Icons";
 import { Card, CardHeader, StatusBadge, BrandLoader } from "./ui";
+import { ShipmentPanel } from "./ShipmentPanel";
 
 function formatDateTime(iso: string): string {
   try {
@@ -420,6 +421,8 @@ export function OrderDetail({ id }: { id: string }) {
 
         {/* ── Right ──────────────────────────────────────────────────────── */}
         <div className="min-w-0 space-y-4">
+          <ShipmentPanel order={order} onChanged={async () => setOrder(await adminGetOrder(id))} />
+
           <Card className="min-w-0">
             <CardHeader title="Customer" />
             <div className="mt-3 flex min-w-0 items-center gap-3">

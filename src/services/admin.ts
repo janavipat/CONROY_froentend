@@ -91,6 +91,49 @@ export interface AdminOrderItem {
   quantity: number;
 }
 
+/**
+ * One order's courier booking. Shiprocket is the only courier; shipments
+ * booked with Delhivery before the switch keep provider "delhivery" and are
+ * shown read-only.
+ */
+export interface AdminShipment {
+  provider: "shiprocket" | "delhivery" | string;
+  providerLabel: string;
+  shiprocketOrderId: string | null;
+  shipmentId: string | null;
+  courierName: string | null;
+  courierId: string | null;
+  awb: string | null;
+  trackingUrl: string | null;
+  labelUrl: string | null;
+  manifestUrl: string | null;
+  /** Packed parcel, grams (product weights + box). */
+  packageWeightG: number | null;
+  /** Weight the courier will bill on, grams. */
+  appliedWeightG: number | null;
+  packageDimensionsCm: { length: number | null; breadth: number | null; height: number | null } | null;
+  packageBox: string | null;
+  /** Freight Shiprocket quoted for the chosen courier, rupees. */
+  shippingCharge: number | null;
+  /** not_requested | requested | failed | picked_up */
+  pickupStatus: string | null;
+  pickupScheduledAt: string | null;
+  status: string | null;
+  stage: string | null;
+  lastTrackingAt: string | null;
+  lastTrackingStatus: string | null;
+  lastError: string | null;
+  createdAt: string | null;
+}
+
+export interface AdminShipmentEvent {
+  status: string;
+  statusCode: string | null;
+  location: string | null;
+  remark: string | null;
+  occurredAt: string;
+}
+
 export interface AdminOrder {
   id: string;
   customerName: string | null;
@@ -115,7 +158,7 @@ export interface AdminOrder {
   refundStatus: string;
   /**
    * Courier sync state. `shipmentSynced` is false when the order exists here
-   * but never reached Delhivery — the case this panel has to make obvious.
+   * but never reached the courier — the case this panel has to make obvious.
    */
   waybill: string | null;
   shipmentStatus: string | null;
@@ -123,6 +166,10 @@ export interface AdminOrder {
   shipmentJobAttempts: number;
   shipmentError: string | null;
   shipmentSynced: boolean;
+  /** The full shipment record, or null before any booking attempt. */
+  shipment: AdminShipment | null;
+  /** Tracking history, oldest first (order detail only). */
+  shipmentEvents?: AdminShipmentEvent[];
   /** Set while the order sits in Deleted Orders; null once restored. */
   deletedAt: string | null;
   deletedBy: string | null;
@@ -374,25 +421,57 @@ export async function adminDrainShipmentJobs(): Promise<number> {
   }
 }
 
+/** The server's own message from a failed shipment action, if it sent one. */
+function shipmentError(err: unknown, fallback: string): Error {
+  const res = (err as { response?: { data?: { message?: string; error?: string } } })?.response;
+  const message = res?.data?.message || res?.data?.error;
+  if (message) return new Error(message);
+  return err instanceof Error ? err : new Error(fallback);
+}
+
 /**
- * Books the Delhivery shipment for one order, through the endpoint the job
- * worker uses. Manifesting is slow and occasionally very slow, so this call
- * gets its own generous timeout rather than the client-wide 15s.
+ * Books the order with Shiprocket, through the endpoint the job worker uses.
+ * Several API calls in a row (serviceability, order, AWB, label, pickup), so
+ * this call gets its own generous timeout rather than the client-wide 15s.
+ *
+ * `confirmNoDelhiveryBooking`: for an order with a Delhivery attempt from
+ * before the switch, after checking the Delhivery panel that nothing was
+ * booked there.
  */
-export async function adminCreateShipment(id: string): Promise<{ waybill?: string; message: string }> {
+export async function adminCreateShipment(
+  id: string,
+  opts: { confirmNoDelhiveryBooking?: boolean } = {},
+): Promise<{ waybill?: string; message: string }> {
   try {
     const { data } = await api.post<{ ok: boolean; message: string; data?: { waybill?: string } }>(
       `/admin/orders/${id}/shipment`,
-      {},
+      opts,
       { timeout: 90_000 },
     );
-    if (!data.ok) throw new Error(data.message || "Delhivery did not accept this shipment.");
+    if (!data.ok) throw new Error(data.message || "Shiprocket did not accept this shipment.");
     return { waybill: data.data?.waybill, message: data.message };
   } catch (err) {
-    const res = (err as { response?: { data?: { message?: string; error?: string } } })?.response;
-    const message = res?.data?.message || res?.data?.error;
-    if (message) throw new Error(message);
-    throw err instanceof Error ? err : new Error("Could not create the shipment.");
+    throw shipmentError(err, "Could not create the shipment.");
+  }
+}
+
+/** Requests courier pickup (then the manifest) for a booked shipment. */
+export async function adminRequestPickup(id: string): Promise<string> {
+  try {
+    const { data } = await api.post<{ ok: boolean; message: string }>(`/admin/orders/${id}/shipment/pickup`, {}, { timeout: 60_000 });
+    return data.message;
+  } catch (err) {
+    throw shipmentError(err, "Could not request pickup.");
+  }
+}
+
+/** (Re)generates the shipping label. */
+export async function adminRegenerateLabel(id: string): Promise<string | null> {
+  try {
+    const { data } = await api.post<{ ok: boolean; data?: { labelUrl?: string } }>(`/admin/orders/${id}/shipment/label`, {}, { timeout: 60_000 });
+    return data.data?.labelUrl ?? null;
+  } catch (err) {
+    throw shipmentError(err, "Could not generate the label.");
   }
 }
 
@@ -438,7 +517,7 @@ function asAdminError(err: unknown, fallback: string): Error {
 }
 
 /**
- * Moves an order to Deleted Orders. The server stops any Delhivery booking first and
+ * Moves an order to Deleted Orders. The server stops any courier booking first and
  * refuses the delete if the courier won't release it, so a rejection here means
  * the order is still exactly as it was — the message says why.
  */

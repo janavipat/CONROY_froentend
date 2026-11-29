@@ -156,8 +156,8 @@ export function OrdersTable() {
       const { waybill } = await adminCreateShipment(order.id);
       setNotice(
         waybill
-          ? `Order #${order.id.slice(0, 8).toUpperCase()} is with Delhivery — waybill ${waybill}.`
-          : `Order #${order.id.slice(0, 8).toUpperCase()} was sent to Delhivery.`,
+          ? `Order #${order.id.slice(0, 8).toUpperCase()} is booked with Shiprocket — AWB ${waybill}.`
+          : `Order #${order.id.slice(0, 8).toUpperCase()} was sent to Shiprocket.`,
       );
       await load();
     } catch (err) {
@@ -186,7 +186,7 @@ export function OrdersTable() {
       });
       await load();
     } catch (err) {
-      // The dialog closes either way — the reason Delhivery gave belongs on
+      // The dialog closes either way — the reason the courier gave belongs on
       // the page, where it stays readable instead of vanishing with the overlay.
       setPending(null);
       setError(err instanceof Error ? err.message : "Could not delete this order.");
@@ -403,7 +403,7 @@ export function OrdersTable() {
                   <th className="px-3 py-3 font-medium">Total</th>
                   <th className="px-3 py-3 font-medium">Payment status</th>
                   <th className="px-3 py-3 font-medium">Method</th>
-                  <th className="px-3 py-3 font-medium">Delhivery</th>
+                  <th className="px-3 py-3 font-medium">Shipment</th>
                   <th className="px-3 py-3 font-medium">Items</th>
                   <th className="w-44 px-3 py-3" />
                 </tr>
@@ -458,12 +458,18 @@ export function OrdersTable() {
                       </td>
                       <td className="whitespace-nowrap px-3 py-3">
                         {o.waybill ? (
-                          <span className="font-mono text-xs text-ink-soft">{o.waybill}</span>
+                          <span className="flex flex-col leading-tight">
+                            <span className="font-mono text-xs text-ink-soft">{o.waybill}</span>
+                            <span className="text-[0.6875rem] text-stone">
+                              {o.shipment?.courierName ?? o.shipment?.providerLabel ?? ""}
+                              {o.shipment?.provider === "delhivery" ? " · Delhivery (before switch)" : ""}
+                            </span>
+                          </span>
                         ) : cancelled ? (
                           <span className="text-xs text-stone">—</span>
                         ) : (
                           <span
-                            title={o.shipmentError ?? "No Delhivery shipment for this order yet."}
+                            title={o.shipmentError ?? "No Shiprocket shipment for this order yet."}
                             className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent"
                           >
                             Not synced
@@ -513,7 +519,7 @@ export function OrdersTable() {
                                   void ship(o);
                                 }}
                                 disabled={shipping !== null}
-                                aria-label={`Create Delhivery shipment for order ${o.id
+                                aria-label={`Create Shiprocket shipment for order ${o.id
                                   .slice(0, 8)
                                   .toUpperCase()}`}
                                 className="rounded-md border border-line px-2.5 py-1 text-xs text-ink-soft transition-colors hover:border-ink hover:text-ink disabled:opacity-50"
@@ -548,12 +554,12 @@ export function OrdersTable() {
       </div>
 
       {/* Names the order that is about to go, so the wrong row cannot be
-          deleted from muscle memory, and states the Delhivery consequence. */}
+          deleted from muscle memory, and states the courier consequence. */}
       <ConfirmDialog
         open={pending !== null}
         busy={deleting !== null}
         title="Delete this order?"
-        description="It moves to Deleted Orders, where it can be restored. Any Delhivery shipment is cancelled first — if the courier refuses, the order is left untouched."
+        description="It moves to Deleted Orders, where it can be restored. Any Shiprocket shipment is cancelled first — if the courier refuses, the order is left untouched."
         confirmLabel="Move to Deleted"
         detail={
           pending && (
