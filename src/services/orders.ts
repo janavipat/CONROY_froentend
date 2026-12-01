@@ -7,6 +7,8 @@ export interface CreateOrderResult {
   ok: boolean;
   message: string;
   orderId?: string;
+  /** What the server actually charged: its own prices, less its own discount. */
+  total?: number;
 }
 
 export interface OrderItem {
@@ -162,11 +164,14 @@ export async function createOrder(input: OrderInput): Promise<CreateOrderResult>
   };
 
   try {
-    const { data } = await api.post<{ ok: boolean; message: string; data?: { id: string } }>(
+    const { data } = await api.post<{ ok: boolean; message: string; data?: { id: string; subtotal?: number; discount?: number } }>(
       "/orders",
       payload,
     );
-    return { ok: data.ok, message: data.message, orderId: data.data?.id };
+    const placed = data.data;
+    const total =
+      typeof placed?.subtotal === "number" ? Math.max(0, placed.subtotal - (Number(placed.discount) || 0)) : undefined;
+    return { ok: data.ok, message: data.message, orderId: placed?.id, total };
   } catch (err) {
     // Never report success for an order the server did not confirm. This used
     // to answer { ok: true } for ANY failure (a refused session, a validation

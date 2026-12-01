@@ -257,19 +257,29 @@ export default function PaymentPage() {
   }
 
   const discount = offer?.discount ?? 0;
-  const total = Math.max(0, subtotal - discount);
+  /*
+   * The server's prices, not the cart's. A cart line keeps the price it had
+   * when it was added; if the price changed since, cart subtotal − server
+   * discount was a total nobody would be charged (seen locally: ₹1,049 shown,
+   * ₹1,749 ordered). The offer preview prices the cart server-side, so its
+   * subtotal and total are what the order will be — use them whenever known.
+   */
+  const shownSubtotal = typeof offer?.subtotal === "number" ? offer.subtotal : subtotal;
+  const total = typeof offer?.total === "number" ? offer.total : Math.max(0, shownSubtotal - discount);
 
-  function finish(orderId: string | undefined, m: PaymentMethod) {
+  function finish(orderId: string | undefined, m: PaymentMethod, confirmedTotal?: number) {
     setProcessing(false);
     // Only reached once the backend has accepted the order (and, online,
     // verified the payment). Reported before the cart is cleared, with the
     // same total the confirmation screen shows.
-    trackPixelPurchase(orderId, pixelItems(items), total, items[0]?.currency || "INR");
+    const charged = typeof confirmedTotal === "number" ? confirmedTotal : total;
+    trackPixelPurchase(orderId, pixelItems(items), charged, items[0]?.currency || "INR");
     setDone({
       orderId,
       method: m,
       email: Boolean(email.trim()),
-      total,
+      // The order the server saved, when it says what that came to.
+      total: charged,
       deliverTo: [fullName.trim(), city.trim()].filter(Boolean).join(", "),
     });
     clear();
@@ -590,7 +600,7 @@ export default function PaymentPage() {
           shipAddress,
           code,
         });
-        if (order.ok) finish(order.orderId, "cod");
+        if (order.ok) finish(order.orderId, "cod", order.total);
         else {
           setProcessing(false);
           setError(order.message);
@@ -613,7 +623,7 @@ export default function PaymentPage() {
           shipAddress,
           code,
         });
-        if (order.ok) finish(order.orderId, "online");
+        if (order.ok) finish(order.orderId, "online", order.total);
         else {
           setProcessing(false);
           setError(order.message);
@@ -1167,7 +1177,7 @@ export default function PaymentPage() {
             <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
               <div className="flex justify-between">
                 <dt className="text-ink-soft">Subtotal</dt>
-                <dd className="text-ink">{formatCurrency(subtotal)}</dd>
+                <dd className="text-ink">{formatCurrency(shownSubtotal)}</dd>
               </div>
               {discount > 0 && (
                 <div className="flex justify-between gap-3">
