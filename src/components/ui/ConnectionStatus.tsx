@@ -17,22 +17,28 @@ const ONLINE_TOAST_MS = 3000;
  */
 export function ConnectionStatus() {
   const online = useOnlineStatus();
-  const [visible, setVisible] = useState(false);
+  // "Back online" confirmation, shown briefly after a reconnect. Offline is
+  // derived straight from `online`, so the effect never sets state
+  // synchronously (react-hooks/set-state-in-effect).
+  const [backOnline, setBackOnline] = useState(false);
   // Only announce "Back online" if we actually dropped first — otherwise every
   // page load would flash a confirmation at a perfectly connected visitor.
   const wasOffline = useRef(false);
+  const visible = !online || backOnline;
 
   useEffect(() => {
     if (!online) {
       wasOffline.current = true;
-      setVisible(true);
       return;
     }
     if (!wasOffline.current) return;
     wasOffline.current = false;
-    setVisible(true);
-    const timer = setTimeout(() => setVisible(false), ONLINE_TOAST_MS);
-    return () => clearTimeout(timer);
+    const show = setTimeout(() => setBackOnline(true), 0);
+    const hide = setTimeout(() => setBackOnline(false), ONLINE_TOAST_MS);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
   }, [online]);
 
   return (

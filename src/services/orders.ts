@@ -103,6 +103,14 @@ export function fulfillmentBadge(status: FulfillmentStatus): { text: string; cls
       return { text: "Processing", cls: "bg-[#EEF2FF] text-[#4F46E5]" };
     case "Packed":
       return { text: "Packed", cls: "bg-[#F3F4F6] text-[#4B5563]" };
+    case "Manifested":
+      return { text: "Ready to ship", cls: "bg-[#EEF2FF] text-[#4F46E5]" };
+    case "Attempt Failed":
+      return { text: "Delivery attempt failed", cls: "bg-[#FFF7ED] text-[#C2410C]" };
+    case "Returning":
+      return { text: "Returning", cls: "bg-[#FFF7ED] text-[#C2410C]" };
+    case "Returned":
+      return { text: "Returned", cls: "bg-[#F3F4F6] text-[#4B5563]" };
     case "Shipped":
       return { text: "Shipped", cls: "bg-[#F3F4F6] text-[#4B5563]" };
     case "Out For Delivery":
@@ -133,6 +141,8 @@ export interface ShipAddress {
 }
 
 export interface OrderInput {
+  /** This checkout attempt's key: a repeated submit returns the same order. */
+  idempotencyKey?: string | null;
   email: string;
   items: CartItem[];
   paymentMethod?: PaymentMethod;
@@ -167,6 +177,7 @@ export async function createOrder(input: OrderInput): Promise<CreateOrderResult>
     const { data } = await api.post<{ ok: boolean; message: string; data?: { id: string; subtotal?: number; discount?: number } }>(
       "/orders",
       payload,
+      input.idempotencyKey ? { headers: { "Idempotency-Key": input.idempotencyKey } } : undefined,
     );
     const placed = data.data;
     const total =

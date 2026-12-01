@@ -16,6 +16,8 @@ export interface VerifyResult {
   ok: boolean;
   message: string;
   orderId?: string;
+  /** What the saved order came to (server prices less server discount). */
+  total?: number;
 }
 
 function toApiItems(items: CartItem[]) {
@@ -56,7 +58,7 @@ export async function verifyRazorpayPayment(payload: {
   razorpaySignature: string;
 }): Promise<VerifyResult> {
   try {
-    const { data } = await api.post<{ ok: boolean; message: string; data?: { id: string } }>(
+    const { data } = await api.post<{ ok: boolean; message: string; data?: { id: string; subtotal?: number; discount?: number } }>(
       "/payments/razorpay/verify",
       {
         email: payload.email,
@@ -71,7 +73,9 @@ export async function verifyRazorpayPayment(payload: {
         razorpaySignature: payload.razorpaySignature,
       },
     );
-    return { ok: data.ok, message: data.message, orderId: data.data?.id };
+    const placed = data.data;
+    const total = typeof placed?.subtotal === "number" ? Math.max(0, placed.subtotal - (Number(placed.discount) || 0)) : undefined;
+    return { ok: data.ok, message: data.message, orderId: placed?.id, total };
   } catch (err) {
     // The customer has already paid by this point. Say so, and give them the
     // payment reference, so they don't pay a second time.

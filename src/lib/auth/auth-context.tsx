@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { startPhoneOtp, verifyPhoneOtp, type AuthUser, type AuthMode } from "@/services/auth";
+import { SESSION_EXPIRED_EVENT, SESSION_STORAGE_KEY } from "@/services/api";
 // Email + password auth (registerWithPassword/loginWithPassword) is commented
 // out — phone OTP via WhatsApp is the primary authentication method again.
 // Re-enable by restoring this import and the register/login block below.
@@ -38,7 +39,7 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
 }
 
-const STORAGE_KEY = "conroy.auth";
+const STORAGE_KEY = SESSION_STORAGE_KEY;
 const DEFAULT_DEMO = "123456";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -66,6 +67,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setInitializing(false);
     };
     restore();
+    // The backend rejected the stored session (services/api.ts): sign out.
+    const onExpired = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   function persistSession(res: { user?: AuthUser; token?: string }, rememberMe: boolean) {

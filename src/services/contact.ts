@@ -15,11 +15,8 @@ export async function submitContactForm(values: ContactFormValues): Promise<Subm
     const { data } = await api.post<SubmitResult>("/contact", values);
     return data;
   } catch {
-    // Graceful fallback so the UX still confirms in the demo environment.
-    return {
-      ok: true,
-      message: "Thank you — your enquiry has been received. We'll be in touch shortly.",
-    };
+    // Never confirm a message that wasn't received.
+    return { ok: false, message: "We couldn't send your enquiry just now. Please try again, or message us on WhatsApp." };
   }
 }
 
@@ -28,6 +25,6 @@ export async function subscribeToNewsletter(email: string): Promise<SubmitResult
     const { data } = await api.post<SubmitResult>("/newsletter", { email });
     return data;
   } catch {
-    return { ok: true, message: "You're on the list. Welcome to CONROY." };
+    return { ok: false, message: "We couldn't add you to the list just now. Please try again." };
   }
 }

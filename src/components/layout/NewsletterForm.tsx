@@ -15,6 +15,11 @@ export function NewsletterForm() {
     setStatus("loading");
     const res = await subscribeToNewsletter(email);
     setMessage(res.message);
+    if (!res.ok) {
+      // Keep what they typed; say it didn't work instead of a false tick.
+      setStatus("idle");
+      return;
+    }
     setStatus("done");
     setEmail("");
   }
@@ -28,6 +33,7 @@ export function NewsletterForm() {
   }
 
   return (
+    <>
     <form onSubmit={onSubmit} className="flex items-center border-b border-ink">
       <input
         type="email"
@@ -46,5 +52,11 @@ export function NewsletterForm() {
         <ArrowRightIcon className="h-5 w-5" />
       </button>
     </form>
+    {message && status === "idle" && (
+      <p role="alert" className="mt-2 text-xs text-accent">
+        {message}
+      </p>
+    )}
+    </>
   );
 }

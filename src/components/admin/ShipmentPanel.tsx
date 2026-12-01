@@ -54,9 +54,13 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
 
   const historical = s?.provider === "delhivery";
   const booked = Boolean(s?.awb);
+  // The Shiprocket ORDER exists (automatic, at checkout) but no AWB/courier
+  // yet — CONROY's normal state: courier, label and pickup are done in the
+  // Shiprocket panel. Never offered for booking again (no duplicate order).
+  const created = !booked && !historical && s?.stage === "order_created" && Boolean(s?.shiprocketOrderId);
   const cancelled = order.status === "cancelled" || order.fulfillmentStatus === "Cancelled";
-  const canBook = !booked && !cancelled && !order.deletedAt;
-  const problem = !booked ? s?.lastError || order.shipmentError : null;
+  const canBook = !booked && !created && !cancelled && !order.deletedAt;
+  const problem = !booked && !created ? s?.lastError || order.shipmentError : null;
 
   async function run(kind: "book" | "label" | "pickup") {
     if (busy) return;
@@ -98,9 +102,14 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
         </span>
       </div>
 
-      {!booked && (
+      {created && (
+        <p className="mt-3 rounded-lg border border-[#16803C]/25 bg-[#16803C]/5 px-3 py-2 text-[0.8125rem] text-[#16803C]">
+          Created in Shiprocket (status NEW). Assign the courier (AWB), print the label and schedule the pickup in the Shiprocket panel.
+        </p>
+      )}
+      {!booked && !created && (
         <p className="mt-3 text-[0.8125rem] text-[#737373]">
-          {cancelled ? "No shipment — the order is cancelled." : "Not booked with Shiprocket yet."}
+          {cancelled ? "No shipment — the order is cancelled." : problem ? "Not in Shiprocket yet — the last attempt failed." : "Not in Shiprocket yet."}
         </p>
       )}
       {problem && (
@@ -175,7 +184,7 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
             disabled={busy !== "" || (historical && !confirmLegacy)}
             className={cn(buttonClass, "w-full")}
           >
-            {busy === "book" ? "Booking with Shiprocket…" : "Book with Shiprocket"}
+            {busy === "book" ? "Sending to Shiprocket…" : problem ? "Retry sending to Shiprocket" : "Send to Shiprocket"}
           </button>
         </div>
       )}

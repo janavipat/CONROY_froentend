@@ -468,9 +468,16 @@ export function OrdersTable() {
                           </span>
                         ) : cancelled ? (
                           <span className="text-xs text-stone">—</span>
+                        ) : o.shipment?.stage === "order_created" && o.shipment?.shiprocketOrderId ? (
+                          <span
+                            title={`Shiprocket order ${o.shipment.shiprocketOrderId} (NEW) — assign the courier in Shiprocket.`}
+                            className="rounded-full bg-[#16803C]/10 px-2 py-0.5 text-xs font-medium text-[#16803C]"
+                          >
+                            In Shiprocket
+                          </span>
                         ) : (
                           <span
-                            title={o.shipmentError ?? "No Shiprocket shipment for this order yet."}
+                            title={o.shipmentError ?? "Not in Shiprocket yet."}
                             className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent"
                           >
                             Not synced
@@ -512,7 +519,8 @@ export function OrdersTable() {
                             ["Pending", "Confirmed", "Processing", "Packed"].includes(
                               o.fulfillmentStatus,
                             ) &&
-                            !cancelled && (
+                            !cancelled &&
+                            !(o.shipment?.stage === "order_created" && o.shipment?.shiprocketOrderId) && (
                               <button
                                 type="button"
                                 onClick={(e) => {

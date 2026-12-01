@@ -67,6 +67,9 @@ export default function PaymentPage() {
   const [email, setEmail] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("online");
   const [processing, setProcessing] = useState(false);
+  // Re-entry guard for Place Order, and this checkout attempt's idempotency key.
+  const submitting = useRef(false);
+  const checkoutKey = useRef<string | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState<{
     orderId?: string;
@@ -227,6 +230,11 @@ export default function PaymentPage() {
   // Stable key so the preview effect only re-runs when the cart truly changes.
   const itemsKey = items.map((i) => `${i.productHandle}:${i.size}:${i.quantity}`).join("|");
 
+  // A different cart is a different order: new idempotency key.
+  useEffect(() => {
+    checkoutKey.current = null;
+  }, [itemsKey]);
+
   // Auto-preview the active offer (no code) whenever the cart changes.
   useEffect(() => {
     let active = true;
@@ -252,7 +260,8 @@ export default function PaymentPage() {
       setCouponMsg(res.message || "Offer applied.");
       toast(`🎉 Offer applied — you saved ${formatCurrency(res.discount)}!`, "success");
     } else {
-      setCouponMsg(res?.message || "This code isn't valid for your cart.");
+      // null = the price check itself failed (network/server) — not a bad code.
+      setCouponMsg(res ? res.message || "This code isn't valid for your cart." : "We couldn't check the price right now. Please try again.");
     }
   }
 
@@ -269,6 +278,8 @@ export default function PaymentPage() {
 
   function finish(orderId: string | undefined, m: PaymentMethod, confirmedTotal?: number) {
     setProcessing(false);
+    submitting.current = false;
+    checkoutKey.current = null; // placed: the next checkout is a new order
     // Only reached once the backend has accepted the order (and, online,
     // verified the payment). Reported before the cart is cleared, with the
     // same total the confirmation screen shows.
@@ -293,18 +304,16 @@ export default function PaymentPage() {
   }
 
   function validate(): string | null {
-    // Optional: delivery needs a phone and an address, not an email. A typed
-    // value still has to be a real address, so a typo is caught rather than
-    // silently saved; an empty field is simply left empty.
-    if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
-      return "Please enter a valid email, or leave it blank.";
-    }
+    // Required: Shiprocket (the courier) will not accept an order without
+    // the customer's email, and it is where the order confirmation goes.
+    if (!email.trim()) return "Please enter your email — it's needed for delivery updates.";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return "Please enter a valid email address.";
     if (fullName.trim().length < 2) return "Please enter the full name.";
     if (!/^[0-9]{10}$/.test(phone.replace(/\D/g, ""))) return "Enter a valid 10-digit phone number.";
     if (line1.trim().length < 4) return "Please enter the address (house / street).";
     if (city.trim().length < 2) return "Please enter the city.";
     if (stateName.trim().length < 2) return "Please enter the state.";
-    if (!/^[0-9]{6}$/.test(pincode.trim())) return "Enter a valid 6-digit pincode.";
+    if (!/^[1-9][0-9]{5}$/.test(pincode.trim())) return "Enter a valid 6-digit pincode.";
     return null;
   }
 
@@ -571,6 +580,9 @@ export default function PaymentPage() {
   }
 
   async function handlePay() {
+    // Hard re-entry guard: a second click before React re-renders the
+    // disabled button can't start a second order.
+    if (submitting.current) return;
     const problem = validate();
     if (problem) {
       setError(problem);
@@ -579,6 +591,11 @@ export default function PaymentPage() {
     }
     setError("");
     setProcessing(true);
+    submitting.current = true;
+    // One key per checkout attempt: a repeat of this submit (double click,
+    // retry after a dropped connection) gets the same order back from the
+    // server instead of a second one. A changed cart gets a new key.
+    if (!checkoutKey.current) checkoutKey.current = newCheckoutKey();
 
     // Order phone: keep the account phone for history when signed in, else the
     // delivery phone. Name + address always come from this form.
@@ -591,6 +608,7 @@ export default function PaymentPage() {
       // Cash on Delivery — no gateway, just record the order.
       if (method === "cod") {
         const order = await createOrder({
+          idempotencyKey: checkoutKey.current,
           email: email.trim(),
           items,
           paymentMethod: "cod",
@@ -603,6 +621,7 @@ export default function PaymentPage() {
         if (order.ok) finish(order.orderId, "cod", order.total);
         else {
           setProcessing(false);
+    submitting.current = false;
           setError(order.message);
         }
         return;
@@ -614,6 +633,7 @@ export default function PaymentPage() {
       // Demo mode (no Razorpay keys configured) — record the order directly.
       if (rp.mock || !rp.keyId || !rp.orderId) {
         const order = await createOrder({
+          idempotencyKey: checkoutKey.current,
           email: email.trim(),
           items,
           paymentMethod: "online",
@@ -626,6 +646,7 @@ export default function PaymentPage() {
         if (order.ok) finish(order.orderId, "online", order.total);
         else {
           setProcessing(false);
+    submitting.current = false;
           setError(order.message);
         }
         return;
@@ -635,6 +656,7 @@ export default function PaymentPage() {
       const ready = await loadRazorpayScript();
       if (!ready) {
         setProcessing(false);
+    submitting.current = false;
         setError("Couldn't load the payment gateway. Check your connection and retry.");
         return;
       }
@@ -655,6 +677,7 @@ export default function PaymentPage() {
       // Shopper closed the modal without paying.
       if (!result) {
         setProcessing(false);
+    submitting.current = false;
         return;
       }
 
@@ -672,13 +695,15 @@ export default function PaymentPage() {
         razorpaySignature: result.razorpay_signature,
       });
 
-      if (verified.ok) finish(verified.orderId, "online");
+      if (verified.ok) finish(verified.orderId, "online", verified.total);
       else {
         setProcessing(false);
+    submitting.current = false;
         setError(verified.message || "Payment verification failed. Please contact support.");
       }
     } catch (err) {
       setProcessing(false);
+    submitting.current = false;
       // Reached before any payment is taken (creating the Razorpay order,
       // loading the widget): show the server's reason rather than axios's
       // "Request failed with status code …".
@@ -813,12 +838,13 @@ export default function PaymentPage() {
                     </span>
                   </p>
                 )}
-                <Field label="Email" optional className="mt-4">
+                <Field label="Email" className="mt-4">
                   <input
                     type="email"
+                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="For your order confirmation"
+                    placeholder="For your order confirmation and delivery updates"
                     autoComplete="email"
                     className={addrField}
                   />
@@ -1332,6 +1358,13 @@ function CheckoutProgress({ current, disabled = false }: { current: 1 | 2 | 3; d
       })}
     </ol>
   );
+}
+
+/** A fresh idempotency key for one checkout attempt (URL-safe, 16–100 chars). */
+function newCheckoutKey(): string {
+  const c = typeof globalThis.crypto !== "undefined" ? globalThis.crypto : undefined;
+  if (c?.randomUUID) return `ck_${c.randomUUID().replace(/-/g, "")}`;
+  return `ck_${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
 }
 
 /** One checkout section: a white card with a title and an optional action. */

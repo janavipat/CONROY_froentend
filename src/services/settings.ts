@@ -6,24 +6,16 @@ const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
 
 /** Toggleable homepage sections, in render order. Hero is always shown. */
 export const HOMEPAGE_SECTIONS = [
-  { key: "section.shops", label: "Shops slider" },
   { key: "section.heritage", label: "Heritage story" },
   { key: "section.campaign", label: "Campaign film banner" },
-  { key: "section.philosophy", label: "Philosophy" },
   { key: "section.services", label: "Service features" },
-  { key: "section.testimonials", label: "Testimonials" },
-  { key: "section.cta", label: "Call to action" },
 ] as const;
 
 /** Defaults applied when a key isn't set in the DB yet. */
 export const SETTING_DEFAULTS: SettingsMap = {
-  "section.shops": "true",
   "section.heritage": "true",
   "section.campaign": "true",
-  "section.philosophy": "true",
   "section.services": "true",
-  "section.testimonials": "true",
-  "section.cta": "true",
   "payments.cod": "true",
   "payments.online": "true",
   "store.maintenance": "false",
