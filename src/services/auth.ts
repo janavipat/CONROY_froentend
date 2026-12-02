@@ -38,9 +38,9 @@ function errMsg(err: unknown, fallback: string): string {
 export type AuthMode = "signin" | "signup";
 
 /**
- * Requests an OTP to the phone number. Delivered by email for now (WhatsApp is
- * paused) — `email` is required for signup (there's no account to look an
- * address up from yet); sign-in uses whatever email is already on file.
+ * Requests an OTP to the phone number, delivered on WhatsApp (the backend's
+ * only OTP channel — it never falls back to SMS). `email` is optional and only
+ * stored with a new account; it plays no part in delivering the code.
  */
 export async function startPhoneOtp(
   phoneE164: string,

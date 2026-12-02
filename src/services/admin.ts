@@ -533,6 +533,22 @@ export async function adminDeleteOrder(id: string): Promise<{ shipmentsCancelled
   }
 }
 
+/**
+ * Cancels an order as the admin — the same flow as a customer cancellation:
+ * the Shiprocket order is cancelled (and confirmed) first, then the order,
+ * and stock is restored once. A refusal (already with the courier, Shiprocket
+ * unreachable) leaves everything unchanged and says why.
+ */
+export async function adminCancelOrder(id: string, reason: string): Promise<string> {
+  try {
+    const { data } = await api.post<{ ok: boolean; message?: string }>(`/admin/orders/${id}/cancel`, { reason });
+    return data.message ?? "Order cancelled.";
+  } catch (err) {
+    const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+    throw new Error(message || "Could not cancel this order. Please try again.");
+  }
+}
+
 export async function adminListCustomers(): Promise<AdminCustomer[]> {
   const { data } = await api.get<ApiList<AdminCustomer[]>>("/admin/customers");
   return data.data ?? [];

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  adminCreateShipment,
+  adminCancelOrder, adminCreateShipment,
   adminRegenerateLabel,
   adminRequestPickup,
   type AdminOrder,
@@ -51,6 +51,9 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [confirmLegacy, setConfirmLegacy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
 
   const historical = s?.provider === "delhivery";
   const booked = Boolean(s?.awb);
@@ -82,6 +85,29 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
       setError(err instanceof Error ? err.message : "That didn't work.");
     } finally {
       setBusy("");
+    }
+  }
+
+  // Same list as the backend (CANCELLABLE_STATUSES): before the courier has the
+  // parcel. "Manifested" = ready to ship, not yet picked up — Shiprocket itself
+  // still refuses once it's collected. After that it is a return.
+  const canCancel =
+    !cancelled && !order.deletedAt && ["Pending", "Confirmed", "Processing", "Packed", "Manifested"].includes(order.fulfillmentStatus);
+
+  async function cancelOrderNow() {
+    if (cancelling || !cancelReason.trim()) return;
+    setCancelling(true);
+    setError("");
+    setMessage("");
+    try {
+      setMessage(await adminCancelOrder(order.id, cancelReason.trim()));
+      setCancelOpen(false);
+      setCancelReason("");
+      await onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That didn't work.");
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -126,7 +152,7 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
           {s.appliedWeightG != null && <Field label="Courier's applied weight" value={kg(s.appliedWeightG)} />}
           <Field
             label="Package dimensions"
-            value={dims ? `${dims.length} × ${dims.breadth} × ${dims.height} cm${s.packageBox ? ` · box ${s.packageBox}` : ""}` : null}
+            value={dims ? `${dims.length} × ${dims.breadth} × ${dims.height} cm${s.packageBox ? ` · ${s.packageBox}` : ""}` : null}
           />
           {!historical && <Field label="Shipping charge" value={s.shippingCharge != null ? formatCurrency(s.shippingCharge, "INR") : null} />}
           {!historical && (
@@ -186,6 +212,43 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
           >
             {busy === "book" ? "Sending to Shiprocket…" : problem ? "Retry sending to Shiprocket" : "Send to Shiprocket"}
           </button>
+        </div>
+      )}
+
+      {canCancel && (
+        <div className="mt-4 border-t border-[#F0F0EE] pt-3">
+          {!cancelOpen ? (
+            <button type="button" onClick={() => setCancelOpen(true)} className={cn(buttonClass, "w-full text-[#DC2626]")}>
+              Cancel order
+            </button>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-[0.8125rem] text-[#525252]">
+                Cancels it in Shiprocket first (only if it hasn&apos;t been picked up), then here, and returns the stock.
+              </p>
+              <input
+                type="text"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Reason (shown in the order history)"
+                maxLength={300}
+                className="w-full rounded-lg border border-[#E5E5E5] px-3 py-2 text-[0.8125rem]"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void cancelOrderNow()}
+                  disabled={cancelling || !cancelReason.trim()}
+                  className={cn(buttonClass, "flex-1 border-[#DC2626] text-[#DC2626]")}
+                >
+                  {cancelling ? "Cancelling…" : "Confirm cancellation"}
+                </button>
+                <button type="button" onClick={() => setCancelOpen(false)} disabled={cancelling} className={buttonClass}>
+                  Keep order
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
