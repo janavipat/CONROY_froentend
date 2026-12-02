@@ -15,6 +15,7 @@ import {
 import { formatCurrency } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import { Card, CardHeader, StatusBadge, Delta, Sparkline, BrandLoader } from "./ui";
+import { StockAlertsCard } from "./StockAlertsCard";
 import {
   BagIcon,
   TruckIcon,
@@ -163,6 +164,8 @@ export function Dashboard() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [draft, setDraft] = useState<{ from: string; to: string }>({ from: "", to: "" });
   const [pickerError, setPickerError] = useState("");
+  // The low-stock threshold the backend alerts on (admin setting, default 10).
+  const [lowThreshold, setLowThreshold] = useState(10);
 
   useEffect(() => {
     let active = true;
@@ -240,10 +243,10 @@ export function Dashboard() {
   /** Stock buckets, straight from the inventory endpoint. */
   const stock = useMemo(() => {
     const live = inventory.filter((i) => i.status === "active").length;
-    const low = inventory.filter((i) => i.stock > 0 && i.stock <= 5).length;
+    const low = inventory.filter((i) => i.stock > 0 && i.stock < lowThreshold).length;
     const out = inventory.filter((i) => i.stock === 0).length;
     return { live, low, out };
-  }, [inventory]);
+  }, [inventory, lowThreshold]);
 
   /**
    * Units sold per product, summed from the real order lines in the analytics
@@ -505,6 +508,9 @@ export function Dashboard() {
           </Link>
         ))}
       </div>
+
+      {/* Low-stock alerts — first thing an admin sees after the headline numbers. */}
+      <StockAlertsCard onThreshold={setLowThreshold} />
 
       {/* Sales overview + business summary */}
       <div className="grid min-w-0 gap-4 lg:grid-cols-[1.6fr_1fr]">

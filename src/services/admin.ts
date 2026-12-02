@@ -805,6 +805,56 @@ export interface InventoryItem {
   currency: string;
 }
 
+/** One open low-stock alert (backend: one per product while stock < threshold). */
+export interface StockAlert {
+  id: string;
+  product_handle: string;
+  product_title: string | null;
+  stock: number;
+  threshold: number;
+  created_at: string;
+  updated_at: string;
+  acknowledged_at: string | null;
+  resolved_at: string | null;
+}
+export interface StockAlertsResult {
+  threshold: number;
+  available: boolean;
+  alerts: StockAlert[];
+}
+
+function apiError(err: unknown, fallback: string): Error {
+  const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+  return new Error(message || fallback);
+}
+
+export async function adminListStockAlerts(): Promise<StockAlertsResult> {
+  try {
+    const { data } = await api.get<{ ok: boolean; data: StockAlertsResult }>("/admin/stock-alerts");
+    return data.data;
+  } catch (err) {
+    throw apiError(err, "Couldn't load stock alerts.");
+  }
+}
+
+export async function adminAcknowledgeStockAlert(id: string): Promise<StockAlert> {
+  try {
+    const { data } = await api.post<{ ok: boolean; data: StockAlert }>(`/admin/stock-alerts/${id}/acknowledge`);
+    return data.data;
+  } catch (err) {
+    throw apiError(err, "Couldn't acknowledge the alert.");
+  }
+}
+
+export async function adminSetLowStockThreshold(threshold: number): Promise<StockAlertsResult> {
+  try {
+    const { data } = await api.put<{ ok: boolean; data: StockAlertsResult }>("/admin/stock-alerts/threshold", { threshold });
+    return data.data;
+  } catch (err) {
+    throw apiError(err, "Couldn't save the threshold.");
+  }
+}
+
 export async function adminListInventory(): Promise<InventoryItem[]> {
   const { data } = await api.get<ApiList<InventoryItem[]>>("/admin/inventory");
   return data.data ?? [];
