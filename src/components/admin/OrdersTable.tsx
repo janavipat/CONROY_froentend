@@ -11,6 +11,7 @@ import {
   adminListDeletedOrders,
   adminRestoreOrder,
   adminPurgeOrder,
+  orderCourier,
 } from "@/services/admin";
 import { formatCurrency } from "@/utils/format";
 import { printPackingSlips } from "@/lib/packing-slip";
@@ -156,8 +157,8 @@ export function OrdersTable() {
       const { waybill } = await adminCreateShipment(order.id);
       setNotice(
         waybill
-          ? `Order #${order.id.slice(0, 8).toUpperCase()} is booked with Shiprocket — AWB ${waybill}.`
-          : `Order #${order.id.slice(0, 8).toUpperCase()} was sent to Shiprocket.`,
+          ? `Order #${order.id.slice(0, 8).toUpperCase()} is with ${orderCourier(order).label} — waybill ${waybill}.`
+          : `Order #${order.id.slice(0, 8).toUpperCase()} was sent to ${orderCourier(order).label}.`,
       );
       await load();
     } catch (err) {
@@ -461,9 +462,7 @@ export function OrdersTable() {
                           <span className="flex flex-col leading-tight">
                             <span className="font-mono text-xs text-ink-soft">{o.waybill}</span>
                             <span className="text-[0.6875rem] text-stone">
-                              {o.shipment?.provider === "delhivery"
-                                ? "Delhivery (before switch)"
-                                : (o.shipment?.courierName ?? "")}
+                              {o.shipment?.courierName ?? orderCourier(o).label}
                             </span>
                           </span>
                         ) : cancelled ? (
@@ -477,7 +476,7 @@ export function OrdersTable() {
                           </span>
                         ) : (
                           <span
-                            title={o.shipmentError ?? "Not in Shiprocket yet."}
+                            title={o.shipmentError ?? `No ${orderCourier(o).label} shipment for this order yet.`}
                             className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent"
                           >
                             Not synced
@@ -528,7 +527,7 @@ export function OrdersTable() {
                                   void ship(o);
                                 }}
                                 disabled={shipping !== null}
-                                aria-label={`Create Shiprocket shipment for order ${o.id
+                                aria-label={`Create ${orderCourier(o).label} shipment for order ${o.id
                                   .slice(0, 8)
                                   .toUpperCase()}`}
                                 className="rounded-md border border-line px-2.5 py-1 text-xs text-ink-soft transition-colors hover:border-ink hover:text-ink disabled:opacity-50"
@@ -568,7 +567,7 @@ export function OrdersTable() {
         open={pending !== null}
         busy={deleting !== null}
         title="Delete this order?"
-        description="It moves to Deleted Orders, where it can be restored. Any Shiprocket shipment is cancelled first — if the courier refuses, the order is left untouched."
+        description="It moves to Deleted Orders, where it can be restored. Any courier shipment is cancelled first — if the courier refuses, the order is left untouched."
         confirmLabel="Move to Deleted"
         detail={
           pending && (

@@ -5,6 +5,7 @@ import {
   adminCancelOrder, adminCreateShipment,
   adminRegenerateLabel,
   adminRequestPickup,
+  orderCourier,
   type AdminOrder,
 } from "@/services/admin";
 import { formatCurrency } from "@/utils/format";
@@ -41,26 +42,29 @@ const linkClass =
 const buttonClass = `${linkClass} disabled:cursor-not-allowed disabled:opacity-50`;
 
 /**
- * The order's courier booking. Shiprocket is the only courier: there is no
- * courier choice here. A shipment booked with Delhivery before the switch is
- * shown read-only, with its public tracking link.
+ * The order's courier booking, for whichever courier handles it: the one on
+ * its shipment record, or (before any booking) the server's default for new
+ * shipments. Delhivery and Shiprocket shipments are both live, first-class
+ * bookings. Fields and actions that only exist at Shiprocket (its order and
+ * shipment ids, charge, pickup, label regeneration) are shown only for
+ * Shiprocket shipments.
  */
 export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChanged: () => Promise<void> | void }) {
   const s = order.shipment;
   const [busy, setBusy] = useState<"" | "book" | "label" | "pickup">("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [confirmLegacy, setConfirmLegacy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
 
-  const historical = s?.provider === "delhivery";
+  const courier = orderCourier(order);
+  const isShiprocket = courier.provider === "shiprocket";
   const booked = Boolean(s?.awb);
   // The Shiprocket ORDER exists (automatic, at checkout) but no AWB/courier
   // yet — CONROY's normal state: courier, label and pickup are done in the
   // Shiprocket panel. Never offered for booking again (no duplicate order).
-  const created = !booked && !historical && s?.stage === "order_created" && Boolean(s?.shiprocketOrderId);
+  const created = !booked && isShiprocket && s?.stage === "order_created" && Boolean(s?.shiprocketOrderId);
   const cancelled = order.status === "cancelled" || order.fulfillmentStatus === "Cancelled";
   const canBook = !booked && !created && !cancelled && !order.deletedAt;
   const problem = !booked && !created ? s?.lastError || order.shipmentError : null;
@@ -72,7 +76,7 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
     setMessage("");
     try {
       if (kind === "book") {
-        const r = await adminCreateShipment(order.id, historical ? { confirmNoDelhiveryBooking: confirmLegacy } : {});
+        const r = await adminCreateShipment(order.id);
         setMessage(r.message);
       } else if (kind === "label") {
         await adminRegenerateLabel(order.id);
@@ -89,7 +93,7 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
   }
 
   // Same list as the backend (CANCELLABLE_STATUSES): before the courier has the
-  // parcel. "Manifested" = ready to ship, not yet picked up — Shiprocket itself
+  // parcel. "Manifested" = ready to ship, not yet picked up — the courier itself
   // still refuses once it's collected. After that it is a return.
   const canCancel =
     !cancelled && !order.deletedAt && ["Pending", "Confirmed", "Processing", "Packed", "Manifested"].includes(order.fulfillmentStatus);
@@ -121,10 +125,10 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
         <span
           className={cn(
             "rounded-full px-2 py-0.5 text-[0.6875rem] font-medium",
-            historical ? "bg-[#F5F5F4] text-[#737373]" : "bg-[#2563EB]/10 text-[#2563EB]",
+            "bg-[#2563EB]/10 text-[#2563EB]",
           )}
         >
-          {historical ? "Delhivery · before switch" : "Shiprocket"}
+          {courier.label}
         </span>
       </div>
 
@@ -135,7 +139,7 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
       )}
       {!booked && !created && (
         <p className="mt-3 text-[0.8125rem] text-[#737373]">
-          {cancelled ? "No shipment — the order is cancelled." : problem ? "Not in Shiprocket yet — the last attempt failed." : "Not in Shiprocket yet."}
+          {cancelled ? "No shipment — the order is cancelled." : problem ? `Not with ${courier.label} yet — the last attempt failed.` : `Not with ${courier.label} yet.`}
         </p>
       )}
       {problem && (
@@ -144,9 +148,9 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
 
       {s && (booked || s.shiprocketOrderId) && (
         <dl className="mt-2 divide-y divide-[#F0F0EE]">
-          {!historical && <Field label="Shiprocket order ID" value={s.shiprocketOrderId} mono />}
-          {!historical && <Field label="Shipment ID" value={s.shipmentId} mono />}
-          <Field label="Courier" value={s.courierName ? `${s.courierName}${s.courierId ? ` (#${s.courierId})` : ""}` : historical ? "Delhivery" : null} />
+          {isShiprocket && <Field label="Shiprocket order ID" value={s.shiprocketOrderId} mono />}
+          {isShiprocket && <Field label="Shipment ID" value={s.shipmentId} mono />}
+          <Field label="Courier" value={s.courierName ? `${s.courierName}${s.courierId ? ` (#${s.courierId})` : ""}` : courier.label} />
           <Field label="AWB" value={s.awb} mono />
           <Field label="Package weight" value={kg(s.packageWeightG)} />
           {s.appliedWeightG != null && <Field label="Courier's applied weight" value={kg(s.appliedWeightG)} />}
@@ -154,8 +158,8 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
             label="Package dimensions"
             value={dims ? `${dims.length} × ${dims.breadth} × ${dims.height} cm${s.packageBox ? ` · ${s.packageBox}` : ""}` : null}
           />
-          {!historical && <Field label="Shipping charge" value={s.shippingCharge != null ? formatCurrency(s.shippingCharge, "INR") : null} />}
-          {!historical && (
+          {isShiprocket && <Field label="Shipping charge" value={s.shippingCharge != null ? formatCurrency(s.shippingCharge, "INR") : null} />}
+          {isShiprocket && (
             <Field
               label="Pickup"
               value={`${PICKUP_LABEL[s.pickupStatus ?? ""] ?? "—"}${s.pickupScheduledAt && s.pickupStatus === "requested" ? ` · ${formatDateTime(s.pickupScheduledAt)}` : ""}`}
@@ -183,12 +187,12 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
               Manifest
             </a>
           )}
-          {!historical && !cancelled && (
+          {isShiprocket && !cancelled && (
             <button type="button" onClick={() => void run("label")} disabled={busy !== ""} className={buttonClass}>
               {busy === "label" ? "Generating…" : s?.labelUrl ? "Regenerate label" : "Generate label"}
             </button>
           )}
-          {!historical && !cancelled && (s?.pickupStatus === "not_requested" || s?.pickupStatus === "failed" || !s?.pickupStatus) && (
+          {isShiprocket && !cancelled && (s?.pickupStatus === "not_requested" || s?.pickupStatus === "failed" || !s?.pickupStatus) && (
             <button type="button" onClick={() => void run("pickup")} disabled={busy !== ""} className={buttonClass}>
               {busy === "pickup" ? "Requesting…" : "Request pickup"}
             </button>
@@ -198,19 +202,13 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
 
       {canBook && (
         <div className="mt-3 space-y-2">
-          {historical && (
-            <label className="flex items-start gap-2 text-[0.8125rem] text-[#525252]">
-              <input type="checkbox" checked={confirmLegacy} onChange={(e) => setConfirmLegacy(e.target.checked)} className="mt-0.5" />
-              I checked the Delhivery panel — nothing was booked for this order there.
-            </label>
-          )}
           <button
             type="button"
             onClick={() => void run("book")}
-            disabled={busy !== "" || (historical && !confirmLegacy)}
+            disabled={busy !== ""}
             className={cn(buttonClass, "w-full")}
           >
-            {busy === "book" ? "Sending to Shiprocket…" : problem ? "Retry sending to Shiprocket" : "Send to Shiprocket"}
+            {busy === "book" ? `Sending to ${courier.label}…` : problem ? `Retry sending to ${courier.label}` : `Send to ${courier.label}`}
           </button>
         </div>
       )}
@@ -224,7 +222,7 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
           ) : (
             <div className="space-y-2">
               <p className="text-[0.8125rem] text-[#525252]">
-                Cancels it in Shiprocket first (only if it hasn&apos;t been picked up), then here, and returns the stock.
+                Cancels it with {courier.label} first (only if it hasn&apos;t been picked up), then here.
               </p>
               <input
                 type="text"

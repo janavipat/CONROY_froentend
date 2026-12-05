@@ -304,7 +304,7 @@ export default function PaymentPage() {
   }
 
   function validate(): string | null {
-    // Required: Shiprocket (the courier) will not accept an order without
+    // Required: the courier (Shiprocket requires it) will not accept an order without
     // the customer's email, and it is where the order confirmation goes.
     if (!email.trim()) return "Please enter your email — it's needed for delivery updates.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return "Please enter a valid email address.";

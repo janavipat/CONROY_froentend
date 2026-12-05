@@ -125,7 +125,7 @@ export function fulfillmentBadge(status: FulfillmentStatus): { text: string; cls
 }
 
 /**
- * Structured delivery address — what the courier (Shiprocket) actually needs.
+ * Structured delivery address — what the courier (Delhivery or Shiprocket) actually needs.
  * `shippingAddress` stays the human-readable display string; this is sent
  * alongside it, not derived from it.
  */

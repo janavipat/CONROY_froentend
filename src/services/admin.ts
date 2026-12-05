@@ -92,9 +92,9 @@ export interface AdminOrderItem {
 }
 
 /**
- * One order's courier booking. Shiprocket is the only courier; shipments
- * booked with Delhivery before the switch keep provider "delhivery" and are
- * shown read-only.
+ * One order's courier booking. Each shipment is handled by the courier on its
+ * own record ("delhivery" or "shiprocket"), whichever courier is currently the
+ * default for new orders.
  */
 export interface AdminShipment {
   provider: "shiprocket" | "delhivery" | string;
@@ -168,6 +168,9 @@ export interface AdminOrder {
   shipmentSynced: boolean;
   /** The full shipment record, or null before any booking attempt. */
   shipment: AdminShipment | null;
+  /** Courier new shipments are booked with (server setting), for orders with no shipment yet. */
+  defaultProvider?: "delhivery" | "shiprocket" | null;
+  defaultProviderLabel?: string | null;
   /** Tracking history, oldest first (order detail only). */
   shipmentEvents?: AdminShipmentEvent[];
   /** Set while the order sits in Deleted Orders; null once restored. */
@@ -430,25 +433,37 @@ function shipmentError(err: unknown, fallback: string): Error {
 }
 
 /**
- * Books the order with Shiprocket, through the endpoint the job worker uses.
- * Several API calls in a row (serviceability, order, AWB, label, pickup), so
- * this call gets its own generous timeout rather than the client-wide 15s.
- *
- * `confirmNoDelhiveryBooking`: for an order with a Delhivery attempt from
- * before the switch, after checking the Delhivery panel that nothing was
- * booked there.
+ * The courier that handles this order: the one on its shipment record, or —
+ * before any booking — the server's default for new shipments.
+ */
+export function orderCourier(order: Pick<AdminOrder, "shipment" | "defaultProvider" | "defaultProviderLabel">): {
+  provider: "delhivery" | "shiprocket" | null;
+  label: string;
+} {
+  const p = order.shipment?.provider ?? order.defaultProvider ?? null;
+  const provider = p === "delhivery" || p === "shiprocket" ? p : null;
+  const label =
+    (order.shipment ? order.shipment.providerLabel : order.defaultProviderLabel) ||
+    (provider === "delhivery" ? "Delhivery" : provider === "shiprocket" ? "Shiprocket" : "the courier");
+  return { provider, label };
+}
+
+/**
+ * Books the order with its courier (the one on its shipment record, or the
+ * server's default for a new shipment), through the endpoint the job worker
+ * uses. A Shiprocket booking is several API calls in a row, so this call gets
+ * its own generous timeout rather than the client-wide 15s.
  */
 export async function adminCreateShipment(
   id: string,
-  opts: { confirmNoDelhiveryBooking?: boolean } = {},
 ): Promise<{ waybill?: string; message: string }> {
   try {
     const { data } = await api.post<{ ok: boolean; message: string; data?: { waybill?: string } }>(
       `/admin/orders/${id}/shipment`,
-      opts,
+      {},
       { timeout: 90_000 },
     );
-    if (!data.ok) throw new Error(data.message || "Shiprocket did not accept this shipment.");
+    if (!data.ok) throw new Error(data.message || "The courier did not accept this shipment.");
     return { waybill: data.data?.waybill, message: data.message };
   } catch (err) {
     throw shipmentError(err, "Could not create the shipment.");
