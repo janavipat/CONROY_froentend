@@ -139,7 +139,15 @@ export interface AdminShipment {
   /** The courier this shipment was moved from by an admin, e.g. "shiprocket". */
   recoveredFrom?: string | null;
   recoveredAt?: string | null;
+  recoveredBy?: string | null;
+  /** The admin's reason, typed when moving it (required by the server). */
+  recoveredReason?: string | null;
+  /** The eligibility check's explanation at the moment of the move. */
+  recoveredEligibilityReason?: string | null;
 }
+
+/** Same limit as the server (RECOVERY_REASON_MAX). */
+export const RECOVERY_REASON_MAX = 500;
 
 export interface AdminShipmentEvent {
   status: string;
@@ -489,9 +497,9 @@ export async function adminCreateShipment(
  * Moves a shipment stranded on Shiprocket (never sent there) to Delhivery.
  * Books NOTHING — the order is then shipped with "Send to Delhivery".
  */
-export async function adminRecoverShipmentToDelhivery(id: string): Promise<string> {
+export async function adminRecoverShipmentToDelhivery(id: string, reason: string): Promise<string> {
   try {
-    const { data } = await api.post<{ ok: boolean; message: string }>(`/admin/orders/${id}/shipment/recover-to-delhivery`, {});
+    const { data } = await api.post<{ ok: boolean; message: string }>(`/admin/orders/${id}/shipment/recover-to-delhivery`, { reason });
     return data.message;
   } catch (err) {
     throw shipmentError(err, "Could not move the shipment to Delhivery.");

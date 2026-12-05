@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  adminCancelOrder, adminCreateShipment, adminRecoverShipmentToDelhivery,
+  adminCancelOrder, adminCreateShipment, adminRecoverShipmentToDelhivery, RECOVERY_REASON_MAX,
   adminRegenerateLabel,
   adminRequestPickup,
   orderCourier,
@@ -77,6 +77,8 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
   // Cancelled while the courier was booking it, and an AWB was issued anyway.
   const manualCancel = Boolean(s?.manualCancelRequired);
   const [confirmMove, setConfirmMove] = useState(false);
+  const [moveReason, setMoveReason] = useState("");
+  const moveReasonOk = moveReason.trim().length > 0 && moveReason.trim().length <= RECOVERY_REASON_MAX;
 
   async function run(kind: "book" | "label" | "pickup" | "recover") {
     if (busy) return;
@@ -85,8 +87,10 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
     setMessage("");
     try {
       if (kind === "recover") {
-        setMessage(await adminRecoverShipmentToDelhivery(order.id));
+        if (!moveReasonOk) throw new Error("Enter a reason for moving this shipment to Delhivery.");
+        setMessage(await adminRecoverShipmentToDelhivery(order.id, moveReason.trim()));
         setConfirmMove(false);
+        setMoveReason("");
       } else if (kind === "book") {
         const r = await adminCreateShipment(order.id);
         setMessage(r.message);
@@ -169,11 +173,37 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
                 This only changes the order&apos;s courier to Delhivery. Nothing is booked and no courier is contacted. Ship it
                 afterwards with “Send to Delhivery”.
               </p>
+              <label className="block">
+                <span className="text-[0.75rem] font-medium">Reason (required, saved with the order)</span>
+                <textarea
+                  value={moveReason}
+                  onChange={(e) => setMoveReason(e.target.value)}
+                  required
+                  aria-required="true"
+                  maxLength={RECOVERY_REASON_MAX}
+                  rows={2}
+                  placeholder="e.g. Default courier was switched to Shiprocket by mistake"
+                  className="mt-1 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-[0.8125rem] text-[#171717]"
+                />
+              </label>
               <div className="flex gap-2">
-                <button type="button" onClick={() => void run("recover")} disabled={busy !== ""} className={cn(buttonClass, "flex-1")}>
+                <button
+                  type="button"
+                  onClick={() => void run("recover")}
+                  disabled={busy !== "" || !moveReasonOk}
+                  className={cn(buttonClass, "flex-1")}
+                >
                   {busy === "recover" ? "Moving…" : "Confirm move to Delhivery"}
                 </button>
-                <button type="button" onClick={() => setConfirmMove(false)} disabled={busy !== ""} className={buttonClass}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmMove(false);
+                    setMoveReason("");
+                  }}
+                  disabled={busy !== ""}
+                  className={buttonClass}
+                >
                   Keep as is
                 </button>
               </div>
@@ -181,11 +211,15 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
           )}
         </div>
       )}
-      {s?.recoveredFrom && !booked && (
-        <p className="mt-3 text-[0.75rem] text-[#737373]">
-          Moved from {s.recoveredFrom === "shiprocket" ? "Shiprocket" : s.recoveredFrom} by an admin
-          {s.recoveredAt ? ` on ${formatDateTime(s.recoveredAt)}` : ""}. It is only booked when you press “Send to {courier.label}”.
-        </p>
+      {s?.recoveredFrom && (
+        <div className="mt-3 text-[0.75rem] text-[#737373]">
+          <p>
+            Moved from {s.recoveredFrom === "shiprocket" ? "Shiprocket" : s.recoveredFrom} by {s.recoveredBy || "an admin"}
+            {s.recoveredAt ? ` on ${formatDateTime(s.recoveredAt)}` : ""}.
+            {!booked && ` It is only booked when you press “Send to ${courier.label}”.`}
+          </p>
+          {s.recoveredReason && <p className="mt-1 break-words">Reason: {s.recoveredReason}</p>}
+        </div>
       )}
 
       {created && (
