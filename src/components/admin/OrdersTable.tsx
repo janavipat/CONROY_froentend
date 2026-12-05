@@ -484,7 +484,7 @@ export function OrdersTable() {
                           </span>
                         ) : o.shipment?.stage === "order_created" && o.shipment?.shiprocketOrderId ? (
                           <span
-                            title={`Shiprocket order ${o.shipment.shiprocketOrderId} (NEW) — assign the courier in Shiprocket.`}
+                            title={`Shiprocket order ${o.shipment.shiprocketOrderId} — assign the courier and AWB from the order page.`}
                             className="rounded-full bg-[#16803C]/10 px-2 py-0.5 text-xs font-medium text-[#16803C]"
                           >
                             In Shiprocket

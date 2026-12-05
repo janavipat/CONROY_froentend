@@ -255,6 +255,35 @@ export function MyOrders({ phone }: { phone: string }) {
                   )}
                 </div>
 
+                {/* Shipment tracking — once the parcel has an AWB */}
+                {!isCancelled && order.shipment && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECECEC] px-6 py-4 text-sm">
+                    <span className="flex min-w-0 items-start gap-2.5">
+                      <TruckIcon className="mt-0.5 h-4 w-4 shrink-0 text-stone" />
+                      <span className="min-w-0">
+                        <span className="block text-ink">
+                          {order.shipment.courier ? `Shipped with ${order.shipment.courier}` : "Shipped"}
+                          {order.shipment.status ? ` · ${order.shipment.status}` : ""}
+                        </span>
+                        <span className="block text-xs text-stone">
+                          AWB <span className="font-mono">{order.shipment.awb}</span>
+                          {order.shipment.updatedAt ? ` · updated ${formatDate(order.shipment.updatedAt)}` : ""}
+                        </span>
+                      </span>
+                    </span>
+                    {order.shipment.trackingUrl && (
+                      <a
+                        href={order.shipment.trackingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm font-medium text-ink underline underline-offset-4 hover:text-ink-soft"
+                      >
+                        Track parcel
+                      </a>
+                    )}
+                  </div>
+                )}
+
                 {/* Totals */}
                 <div className="px-6 py-6">
                   {discount > 0 && (
@@ -333,11 +362,17 @@ export function MyOrders({ phone }: { phone: string }) {
                       <ReturnIcon className="h-4 w-4" /> Return or replace
                     </button>
                   ) : fulfillment === "Shipped" || fulfillment === "Out For Delivery" ? (
-                    // No tracking page or carrier tracking number exists yet, so
-                    // this routes to support rather than a dead URL.
-                    <Link href="/contact" className={PRIMARY_ACTION}>
-                      <TruckIcon className="h-4 w-4" /> Track order
-                    </Link>
+                    // The courier's tracking page once there is an AWB;
+                    // support otherwise, rather than a dead URL.
+                    order.shipment?.trackingUrl ? (
+                      <a href={order.shipment.trackingUrl} target="_blank" rel="noopener noreferrer" className={PRIMARY_ACTION}>
+                        <TruckIcon className="h-4 w-4" /> Track order
+                      </a>
+                    ) : (
+                      <Link href="/contact" className={PRIMARY_ACTION}>
+                        <TruckIcon className="h-4 w-4" /> Track order
+                      </Link>
+                    )
                   ) : isCancelled ? (
                     <Link href="/collections/all" className={PRIMARY_ACTION}>
                       <BagIcon className="h-4 w-4" /> Buy again

@@ -56,6 +56,21 @@ export interface Order {
   refund_status?: RefundStatus | null;
   created_at: string;
   items: OrderItem[];
+  /**
+   * The parcel once it has an AWB (null before that): courier, AWB, public
+   * tracking link and latest status. Older servers don't send it.
+   */
+  shipment?: CustomerShipment | null;
+}
+
+export interface CustomerShipment {
+  courier: string | null;
+  awb: string;
+  trackingUrl: string | null;
+  status: string | null;
+  updatedAt: string | null;
+  /** Order detail only: dated tracking events, oldest first. */
+  events?: { status: string; location: string | null; at: string }[];
 }
 
 /** Only these early states may still be cancelled by the customer. */

@@ -149,6 +149,28 @@ export interface AdminShipment {
 /** Same limit as the server (RECOVERY_REASON_MAX). */
 export const RECOVERY_REASON_MAX = 500;
 
+/** One courier Shiprocket offers for an order's parcel. */
+export interface CourierQuote {
+  courierId: string;
+  courierName: string;
+  /** Total rate in rupees (incl. COD charges where applicable). */
+  rate?: number;
+  estimatedDays?: number;
+  etd?: string;
+  codAvailable: boolean;
+}
+
+/** Shiprocket couriers for an order's real parcel (read-only quote). */
+export interface CourierQuotes {
+  pincode: string | null;
+  cod: boolean;
+  weightG: number;
+  dimensionsCm: { length: number; breadth: number; height: number };
+  bags: number;
+  recommendedCourierId: string | null;
+  couriers: CourierQuote[];
+}
+
 export interface AdminShipmentEvent {
   status: string;
   statusCode: string | null;
@@ -490,6 +512,45 @@ export async function adminCreateShipment(
     return { waybill: data.data?.waybill, message: data.message };
   } catch (err) {
     throw shipmentError(err, "Could not create the shipment.");
+  }
+}
+
+/** Shiprocket only: couriers that can carry this order's parcel (read-only quote). */
+export async function adminListCouriers(id: string): Promise<CourierQuotes> {
+  try {
+    const { data } = await api.get<{ ok: boolean; data: CourierQuotes }>(`/admin/orders/${id}/shipment/couriers`, { timeout: 60_000 });
+    return data.data;
+  } catch (err) {
+    throw shipmentError(err, "Could not load couriers.");
+  }
+}
+
+/**
+ * Shiprocket only: assigns the chosen courier and generates the AWB on the
+ * order's existing Shiprocket order (then the label, and pickup where
+ * enabled). Idempotent: an order with an AWB keeps it.
+ */
+export async function adminAssignAwb(id: string, courierId: string): Promise<{ waybill?: string | null; message: string }> {
+  try {
+    const { data } = await api.post<{ ok: boolean; message: string; data?: { waybill?: string | null } }>(
+      `/admin/orders/${id}/shipment/awb`,
+      { courierId },
+      { timeout: 90_000 },
+    );
+    if (!data.ok) throw new Error(data.message || "Shiprocket did not assign an AWB.");
+    return { waybill: data.data?.waybill, message: data.message };
+  } catch (err) {
+    throw shipmentError(err, "Could not assign the courier.");
+  }
+}
+
+/** Shiprocket only: the pickup manifest for a shipment whose pickup was requested. */
+export async function adminGenerateManifest(id: string): Promise<string | null> {
+  try {
+    const { data } = await api.post<{ ok: boolean; data?: { manifestUrl?: string } }>(`/admin/orders/${id}/shipment/manifest`, {}, { timeout: 60_000 });
+    return data.data?.manifestUrl ?? null;
+  } catch (err) {
+    throw shipmentError(err, "Could not generate the manifest.");
   }
 }
 

@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 import {
+  adminAssignAwb,
   adminCancelOrder, adminCreateShipment, adminRecoverShipmentToDelhivery, RECOVERY_REASON_MAX,
+  adminGenerateManifest,
+  adminListCouriers,
   adminRegenerateLabel,
   adminRequestPickup,
   orderCourier,
   type AdminOrder,
+  type CourierQuotes,
 } from "@/services/admin";
 import { formatCurrency } from "@/utils/format";
 import { cn } from "@/utils/cn";
@@ -46,12 +50,15 @@ const buttonClass = `${linkClass} disabled:cursor-not-allowed disabled:opacity-5
  * its shipment record, or (before any booking) the server's default for new
  * shipments. Delhivery and Shiprocket shipments are both live, first-class
  * bookings. Fields and actions that only exist at Shiprocket (its order and
- * shipment ids, charge, pickup, label regeneration) are shown only for
- * Shiprocket shipments.
+ * shipment ids, charge, courier choice + AWB, label regeneration, pickup,
+ * manifest) are shown only for Shiprocket shipments; a Delhivery shipment
+ * keeps Delhivery's own actions (send/retry, tracking, cancel).
  */
 export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChanged: () => Promise<void> | void }) {
   const s = order.shipment;
-  const [busy, setBusy] = useState<"" | "book" | "label" | "pickup" | "recover">("");
+  const [busy, setBusy] = useState<"" | "book" | "label" | "pickup" | "recover" | "quotes" | "awb" | "manifest">("");
+  const [quotes, setQuotes] = useState<CourierQuotes | null>(null);
+  const [courierId, setCourierId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -62,8 +69,8 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
   const isShiprocket = courier.provider === "shiprocket";
   const booked = Boolean(s?.awb);
   // The Shiprocket ORDER exists (automatic, at checkout) but no AWB/courier
-  // yet — CONROY's normal state: courier, label and pickup are done in the
-  // Shiprocket panel. Never offered for booking again (no duplicate order).
+  // yet: the admin chooses the courier and generates the AWB below, on the
+  // same Shiprocket order. Never offered for booking again (no duplicate order).
   const created = !booked && isShiprocket && s?.stage === "order_created" && Boolean(s?.shiprocketOrderId);
   const cancelled = order.status === "cancelled" || order.fulfillmentStatus === "Cancelled";
   // A Shiprocket shipment while Delhivery is the default (e.g. the default was
@@ -80,7 +87,7 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
   const [moveReason, setMoveReason] = useState("");
   const moveReasonOk = moveReason.trim().length > 0 && moveReason.trim().length <= RECOVERY_REASON_MAX;
 
-  async function run(kind: "book" | "label" | "pickup" | "recover") {
+  async function run(kind: "book" | "label" | "pickup" | "recover" | "quotes" | "awb" | "manifest") {
     if (busy) return;
     setBusy(kind);
     setError("");
@@ -94,9 +101,26 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
       } else if (kind === "book") {
         const r = await adminCreateShipment(order.id);
         setMessage(r.message);
+      } else if (kind === "quotes") {
+        const q = await adminListCouriers(order.id);
+        setQuotes(q);
+        setCourierId(
+          q.recommendedCourierId && q.couriers.some((c) => c.courierId === q.recommendedCourierId)
+            ? q.recommendedCourierId
+            : (q.couriers[0]?.courierId ?? ""),
+        );
+        if (!q.couriers.length) throw new Error("Shiprocket has no courier for this parcel and PIN code.");
+        return; // read-only: nothing changed
+      } else if (kind === "awb") {
+        if (!courierId) throw new Error("Choose a courier.");
+        setMessage((await adminAssignAwb(order.id, courierId)).message);
+        setQuotes(null);
       } else if (kind === "label") {
         await adminRegenerateLabel(order.id);
         setMessage("Label generated.");
+      } else if (kind === "manifest") {
+        await adminGenerateManifest(order.id);
+        setMessage("Manifest generated.");
       } else {
         setMessage(await adminRequestPickup(order.id));
       }
@@ -224,7 +248,7 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
 
       {created && (
         <p className="mt-3 rounded-lg border border-[#16803C]/25 bg-[#16803C]/5 px-3 py-2 text-[0.8125rem] text-[#16803C]">
-          Created in Shiprocket (status NEW). Assign the courier (AWB), print the label and schedule the pickup in the Shiprocket panel.
+          Created in Shiprocket. Next: choose a courier and generate the AWB.
         </p>
       )}
       {!booked && !created && !recovery && (
@@ -260,6 +284,63 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
         </dl>
       )}
 
+      {/* Shiprocket: courier choice + AWB, on the existing Shiprocket order */}
+      {created && !cancelled && !order.deletedAt && (
+        <div className="mt-3 space-y-2">
+          {!quotes ? (
+            <button type="button" onClick={() => void run("quotes")} disabled={busy !== ""} className={cn(buttonClass, "w-full")}>
+              {busy === "quotes" ? "Loading couriers…" : "Choose courier"}
+            </button>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-[0.75rem] text-[#737373]">
+                {(quotes.weightG / 1000).toFixed(3)} kg · {quotes.dimensionsCm.length} × {quotes.dimensionsCm.breadth} ×{" "}
+                {quotes.dimensionsCm.height} cm · {quotes.cod ? "COD" : "Prepaid"} · PIN {quotes.pincode ?? "—"}
+              </p>
+              <fieldset className="space-y-1" aria-label="Courier">
+                {quotes.couriers.map((c) => (
+                  <label
+                    key={c.courierId}
+                    className={cn(
+                      "flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[0.8125rem]",
+                      courierId === c.courierId ? "border-[#171717]" : "border-[#E5E5E5]",
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`courier-${order.id}`}
+                        value={c.courierId}
+                        checked={courierId === c.courierId}
+                        onChange={() => setCourierId(c.courierId)}
+                      />
+                      <span className="min-w-0 truncate">
+                        {c.courierName}
+                        {c.courierId === quotes.recommendedCourierId && (
+                          <span className="ml-1 rounded-full bg-[#16803C]/10 px-1.5 py-0.5 text-[0.6875rem] text-[#16803C]">Recommended</span>
+                        )}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right text-[#525252]">
+                      {c.rate != null ? formatCurrency(c.rate, "INR") : "—"}
+                      {c.estimatedDays != null ? ` · ${c.estimatedDays} d` : ""}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => void run("awb")} disabled={busy !== "" || !courierId} className={cn(buttonClass, "flex-1")}>
+                  {busy === "awb" ? "Generating AWB…" : "Assign courier & generate AWB"}
+                </button>
+                <button type="button" onClick={() => setQuotes(null)} disabled={busy !== ""} className={buttonClass}>
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {booked && (
         <div className="mt-3 flex flex-wrap gap-2">
           {s?.trackingUrl && (
@@ -285,6 +366,11 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
           {isShiprocket && !cancelled && (s?.pickupStatus === "not_requested" || s?.pickupStatus === "failed" || !s?.pickupStatus) && (
             <button type="button" onClick={() => void run("pickup")} disabled={busy !== ""} className={buttonClass}>
               {busy === "pickup" ? "Requesting…" : "Request pickup"}
+            </button>
+          )}
+          {isShiprocket && !cancelled && s?.pickupStatus === "requested" && !s?.manifestUrl && (
+            <button type="button" onClick={() => void run("manifest")} disabled={busy !== ""} className={buttonClass}>
+              {busy === "manifest" ? "Generating…" : "Generate manifest"}
             </button>
           )}
         </div>
