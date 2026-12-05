@@ -124,6 +124,21 @@ export interface AdminShipment {
   lastTrackingStatus: string | null;
   lastError: string | null;
   createdAt: string | null;
+  /**
+   * The order was cancelled while the courier was booking it and the courier
+   * issued an AWB anyway: cancel it by hand in the courier's panel. (Older
+   * servers don't send it.)
+   */
+  manualCancelRequired?: boolean;
+  /**
+   * Set only for a Shiprocket shipment while Delhivery is the default (e.g.
+   * the default was switched to Shiprocket by mistake and back). eligible:
+   * an admin may move it to Delhivery — nothing is booked by the move.
+   */
+  recovery?: { eligible: boolean; reason: string } | null;
+  /** The courier this shipment was moved from by an admin, e.g. "shiprocket". */
+  recoveredFrom?: string | null;
+  recoveredAt?: string | null;
 }
 
 export interface AdminShipmentEvent {
@@ -467,6 +482,19 @@ export async function adminCreateShipment(
     return { waybill: data.data?.waybill, message: data.message };
   } catch (err) {
     throw shipmentError(err, "Could not create the shipment.");
+  }
+}
+
+/**
+ * Moves a shipment stranded on Shiprocket (never sent there) to Delhivery.
+ * Books NOTHING — the order is then shipped with "Send to Delhivery".
+ */
+export async function adminRecoverShipmentToDelhivery(id: string): Promise<string> {
+  try {
+    const { data } = await api.post<{ ok: boolean; message: string }>(`/admin/orders/${id}/shipment/recover-to-delhivery`, {});
+    return data.message;
+  } catch (err) {
+    throw shipmentError(err, "Could not move the shipment to Delhivery.");
   }
 }
 

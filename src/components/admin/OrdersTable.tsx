@@ -464,9 +464,24 @@ export function OrdersTable() {
                             <span className="text-[0.6875rem] text-stone">
                               {o.shipment?.courierName ?? orderCourier(o).label}
                             </span>
+                            {o.shipment?.manualCancelRequired && (
+                              <span
+                                title={`Cancelled while ${orderCourier(o).label} was booking it — the AWB is still live. Cancel it in the ${orderCourier(o).label} panel.`}
+                                className="mt-0.5 rounded-full bg-accent/10 px-2 py-0.5 text-[0.6875rem] font-medium text-accent"
+                              >
+                                Cancel AWB manually
+                              </span>
+                            )}
                           </span>
                         ) : cancelled ? (
                           <span className="text-xs text-stone">—</span>
+                        ) : o.shipment?.recovery ? (
+                          <span
+                            title={o.shipment.recovery.reason}
+                            className="rounded-full bg-[#B45309]/10 px-2 py-0.5 text-xs font-medium text-[#92400E]"
+                          >
+                            {o.shipment.recovery.eligible ? "On Shiprocket — move?" : "On Shiprocket — check"}
+                          </span>
                         ) : o.shipment?.stage === "order_created" && o.shipment?.shiprocketOrderId ? (
                           <span
                             title={`Shiprocket order ${o.shipment.shiprocketOrderId} (NEW) — assign the courier in Shiprocket.`}
@@ -519,6 +534,7 @@ export function OrdersTable() {
                               o.fulfillmentStatus,
                             ) &&
                             !cancelled &&
+                            !o.shipment?.recovery &&
                             !(o.shipment?.stage === "order_created" && o.shipment?.shiprocketOrderId) && (
                               <button
                                 type="button"

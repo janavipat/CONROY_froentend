@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  adminCancelOrder, adminCreateShipment,
+  adminCancelOrder, adminCreateShipment, adminRecoverShipmentToDelhivery,
   adminRegenerateLabel,
   adminRequestPickup,
   orderCourier,
@@ -51,7 +51,7 @@ const buttonClass = `${linkClass} disabled:cursor-not-allowed disabled:opacity-5
  */
 export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChanged: () => Promise<void> | void }) {
   const s = order.shipment;
-  const [busy, setBusy] = useState<"" | "book" | "label" | "pickup">("");
+  const [busy, setBusy] = useState<"" | "book" | "label" | "pickup" | "recover">("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -66,16 +66,28 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
   // Shiprocket panel. Never offered for booking again (no duplicate order).
   const created = !booked && isShiprocket && s?.stage === "order_created" && Boolean(s?.shiprocketOrderId);
   const cancelled = order.status === "cancelled" || order.fulfillmentStatus === "Cancelled";
-  const canBook = !booked && !created && !cancelled && !order.deletedAt;
-  const problem = !booked && !created ? s?.lastError || order.shipmentError : null;
+  // A Shiprocket shipment while Delhivery is the default (e.g. the default was
+  // switched by mistake and back): never offered for automatic re-sending —
+  // only the explicit "Move to Delhivery" below, when eligible.
+  const recovery = s?.recovery ?? null;
+  const canBook = !booked && !created && !cancelled && !order.deletedAt && !recovery;
+  // A row just moved from another courier has no failed attempt with this one
+  // yet (the retired job's note isn't a failure); only its own error counts.
+  const problem = !booked && !created && !recovery ? (s?.recoveredFrom ? s.lastError : s?.lastError || order.shipmentError) : null;
+  // Cancelled while the courier was booking it, and an AWB was issued anyway.
+  const manualCancel = Boolean(s?.manualCancelRequired);
+  const [confirmMove, setConfirmMove] = useState(false);
 
-  async function run(kind: "book" | "label" | "pickup") {
+  async function run(kind: "book" | "label" | "pickup" | "recover") {
     if (busy) return;
     setBusy(kind);
     setError("");
     setMessage("");
     try {
-      if (kind === "book") {
+      if (kind === "recover") {
+        setMessage(await adminRecoverShipmentToDelhivery(order.id));
+        setConfirmMove(false);
+      } else if (kind === "book") {
         const r = await adminCreateShipment(order.id);
         setMessage(r.message);
       } else if (kind === "label") {
@@ -132,12 +144,56 @@ export function ShipmentPanel({ order, onChanged }: { order: AdminOrder; onChang
         </span>
       </div>
 
+      {manualCancel && (
+        <div role="alert" className="mt-3 rounded-lg border border-[#DC2626]/40 bg-[#DC2626]/5 px-3 py-2 text-[0.8125rem] text-[#DC2626]">
+          <p className="font-semibold">Manual cancellation required</p>
+          <p className="mt-1">
+            This order was cancelled while {courier.label} was booking it, and {courier.label} issued AWB{" "}
+            <span className="font-mono">{s?.awb}</span>. The order stays cancelled here, but the AWB is still live —
+            cancel it in the {courier.label} panel. Nothing was cancelled automatically.
+          </p>
+        </div>
+      )}
+      {recovery && (
+        <div className="mt-3 rounded-lg border border-[#B45309]/30 bg-[#B45309]/5 px-3 py-2 text-[0.8125rem] text-[#92400E]">
+          <p className="font-semibold">Assigned to Shiprocket — Delhivery is the default now</p>
+          <p className="mt-1">{recovery.reason}</p>
+          {recovery.eligible && !confirmMove && (
+            <button type="button" onClick={() => setConfirmMove(true)} disabled={busy !== ""} className={cn(buttonClass, "mt-2 w-full")}>
+              Move to Delhivery (books nothing)
+            </button>
+          )}
+          {recovery.eligible && confirmMove && (
+            <div className="mt-2 space-y-2">
+              <p>
+                This only changes the order&apos;s courier to Delhivery. Nothing is booked and no courier is contacted. Ship it
+                afterwards with “Send to Delhivery”.
+              </p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => void run("recover")} disabled={busy !== ""} className={cn(buttonClass, "flex-1")}>
+                  {busy === "recover" ? "Moving…" : "Confirm move to Delhivery"}
+                </button>
+                <button type="button" onClick={() => setConfirmMove(false)} disabled={busy !== ""} className={buttonClass}>
+                  Keep as is
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {s?.recoveredFrom && !booked && (
+        <p className="mt-3 text-[0.75rem] text-[#737373]">
+          Moved from {s.recoveredFrom === "shiprocket" ? "Shiprocket" : s.recoveredFrom} by an admin
+          {s.recoveredAt ? ` on ${formatDateTime(s.recoveredAt)}` : ""}. It is only booked when you press “Send to {courier.label}”.
+        </p>
+      )}
+
       {created && (
         <p className="mt-3 rounded-lg border border-[#16803C]/25 bg-[#16803C]/5 px-3 py-2 text-[0.8125rem] text-[#16803C]">
           Created in Shiprocket (status NEW). Assign the courier (AWB), print the label and schedule the pickup in the Shiprocket panel.
         </p>
       )}
-      {!booked && !created && (
+      {!booked && !created && !recovery && (
         <p className="mt-3 text-[0.8125rem] text-[#737373]">
           {cancelled ? "No shipment — the order is cancelled." : problem ? `Not with ${courier.label} yet — the last attempt failed.` : `Not with ${courier.label} yet.`}
         </p>
