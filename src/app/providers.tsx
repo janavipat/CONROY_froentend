@@ -2,6 +2,7 @@
 
 import { CartProvider } from "@/lib/cart-context";
 import { CartDrawer } from "@/components/layout/CartDrawer";
+import { CheckoutGateProvider } from "@/components/checkout/CheckoutGate";
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus";
 import { ToastProvider } from "@/components/ui/Toast";
 import { AuthProvider } from "@/lib/auth/auth-context";
@@ -14,8 +15,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <AuthProvider>
         <WishlistProvider>
           <CartProvider>
-            {children}
-            <CartDrawer />
+            {/* Sign-in is asked for at checkout, not on arrival (CheckoutGate). */}
+            <CheckoutGateProvider>
+              {children}
+              <CartDrawer />
+            </CheckoutGateProvider>
             <ConnectionStatus />
           </CartProvider>
         </WishlistProvider>

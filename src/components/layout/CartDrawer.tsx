@@ -7,9 +7,11 @@ import { formatCurrency } from "@/utils/format";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { MinusIcon, PlusIcon, BagIcon } from "@/components/ui/Icons";
+import { useCheckoutGate } from "@/components/checkout/CheckoutGate";
 
 export function CartDrawer() {
   const { items, isOpen, closeCart, subtotal, removeItem, updateQuantity, count } = useCart();
+  const { goToCheckout } = useCheckoutGate();
 
   return (
     <Modal open={isOpen} onClose={closeCart} position="right" label="Shopping cart" className="flex h-full w-[92vw] max-w-md flex-col">
@@ -89,7 +91,14 @@ export function CartDrawer() {
               <Button href="/cart" onClick={closeCart}>
                 View cart
               </Button>
-              <Button href="/cart" onClick={closeCart} variant="outline">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  closeCart();
+                  goToCheckout();
+                }}
+              >
                 Checkout
               </Button>
             </div>

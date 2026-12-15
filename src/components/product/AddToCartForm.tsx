@@ -8,7 +8,6 @@ import { useAuth } from "@/lib/auth/auth-context";
 import {
   clearPendingCartItem,
   readPendingCartItem,
-  setPendingCartItem,
 } from "@/lib/pending-cart";
 import { useToast } from "@/components/ui/Toast";
 import { trackCartAdd } from "@/services/analytics";
@@ -38,7 +37,7 @@ export function AddToCartForm({ product, compact = false }: { product: Product; 
     return size;
   }
 
-  /** Puts the item in the cart. Callers must have checked sign-in already. */
+  /** Puts the item in the cart — signed in or not. */
   function commitAdd(chosen: string, qty: number) {
     addItem({
       productHandle: product.handle,
@@ -68,36 +67,25 @@ export function AddToCartForm({ product, compact = false }: { product: Product; 
     setTimeout(() => setAdded(false), 1800);
   }
 
-  /**
-   * Signed out? Park the intent and send them to the existing login page —
-   * nothing goes in the cart. `resumedRef` picks it back up on return.
-   * Returns true when the caller should stop.
-   */
-  function redirectedToLogin(chosen: string): boolean {
-    if (user) return false;
-    setPendingCartItem({ handle: product.handle, size: chosen, quantity });
-    toast("Please sign in to add items to your cart.", "info");
-    router.push("/account/login");
-    return true;
-  }
-
+  // Guests add to the cart freely (it lives in local storage); sign-in is
+  // asked for only at checkout (components/checkout/CheckoutGate.tsx).
   function handleAdd() {
     const chosen = requireSize();
     if (!chosen) return;
-    if (redirectedToLogin(chosen)) return;
     commitAdd(chosen, quantity);
   }
 
   function handleBuyNow() {
     const chosen = requireSize();
     if (!chosen) return;
-    if (redirectedToLogin(chosen)) return;
     commitAdd(chosen, quantity);
     router.push("/cart");
   }
 
-  // Resume the add the visitor was blocked on before signing in. Guarded by a
-  // ref so a re-render can never add the same item twice.
+  // Resume an add parked by an earlier build (which asked guests to sign in
+  // before adding). Nothing parks one any more; kept so a shopper caught
+  // mid-redirect across the release keeps their item. Guarded by a ref so a
+  // re-render can never add the same item twice.
   const resumedRef = useRef(false);
   useEffect(() => {
     if (!user || resumedRef.current) return;

@@ -9,6 +9,7 @@ import { formatCurrency } from "@/utils/format";
 import { Container } from "@/components/ui/Container";
 import { BackButton } from "@/components/ui/BackButton";
 import { Button } from "@/components/ui/Button";
+import { useCheckoutGate } from "@/components/checkout/CheckoutGate";
 import {
   BagIcon,
   MinusIcon,
@@ -20,6 +21,7 @@ import {
 
 export default function CartPage() {
   const { items, subtotal, removeItem, updateQuantity, count, clear } = useCart();
+  const { goToCheckout } = useCheckoutGate();
   const { toast } = useToast();
 
   // Priced by the server — see useOfferQuote. Until the first quote lands the
@@ -229,7 +231,7 @@ export default function CartPage() {
             </p>
           )}
 
-          <Button href="/checkout/payment" size="lg" className="mt-6 w-full">
+          <Button type="button" onClick={goToCheckout} size="lg" className="mt-6 w-full">
             Proceed to payment
           </Button>
 

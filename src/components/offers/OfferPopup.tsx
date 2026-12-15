@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   getActiveOffer,
@@ -18,22 +19,21 @@ const SEEN_KEY = "conroy.offerSeen";
  * A celebratory promo popup shown once per browser session when an offer is
  * active — mirroring the discount pop-ups on typical shopping sites.
  *
- * Signed-in visitors only. A guest already gets GuestOfferPopup, which carries
- * the house promotion together with the account actions; running both at once
- * put two modals in front of the same person in the same session. Splitting
- * them by sign-in state is deterministic — no race over who claims the screen
- * first — and neither audience loses anything: the admin's coded offer still
- * reaches signed-in shoppers, and it stays visible to everyone on the offer
- * strip and product pages regardless.
+ * Signed-in visitors only. Guests are not interrupted by any popup on arrival
+ * (sign-in is asked for at checkout); the offer stays visible to everyone on
+ * the offer strip and product pages.
  */
 export function OfferPopup() {
   const { user, initializing } = useAuth();
+  // Never in front of checkout — a shopper who has just signed in at the
+  // checkout prompt lands there and should go straight on to pay.
+  const onCheckout = usePathname()?.startsWith("/checkout") ?? false;
   const [offer, setOffer] = useState<ActiveOffer | null>(null);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (initializing || !user) return;
+    if (initializing || !user || onCheckout) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     async function run() {
@@ -49,7 +49,7 @@ export function OfferPopup() {
       active = false;
       clearTimeout(timer);
     };
-  }, [initializing, user]);
+  }, [initializing, user, onCheckout]);
 
   function dismiss() {
     if (offer) sessionStorage.setItem(SEEN_KEY, offer.id);
@@ -71,7 +71,7 @@ export function OfferPopup() {
 
   return (
     <AnimatePresence>
-      {open && (
+      {open && !onCheckout && (
         <motion.div
           className="fixed inset-0 z-[130] grid place-items-center p-4"
           initial={{ opacity: 0 }}

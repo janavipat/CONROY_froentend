@@ -8,7 +8,6 @@ import { Footer } from "./Footer";
 import { ScrollToTop } from "./ScrollToTop";
 import { GlobalRouteProgress } from "./GlobalRouteProgress";
 import { OfferPopup } from "@/components/offers/OfferPopup";
-import { GuestOfferPopup } from "@/components/offers/GuestOfferPopup";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { VisitorBeacon } from "@/components/analytics/VisitorBeacon";
 import { LocationConsent } from "@/components/analytics/LocationConsent";
@@ -42,7 +41,8 @@ export function StoreChrome({ children }: { children: React.ReactNode }) {
       <main className="flex-1">{children}</main>
       <Footer />
       <OfferPopup />
-      <GuestOfferPopup />
+      {/* No sign-in prompt on arrival: guests browse and fill the cart freely;
+          sign-in is asked for at checkout (CheckoutGate). */}
       <ChatWidget />
     </>
   );
