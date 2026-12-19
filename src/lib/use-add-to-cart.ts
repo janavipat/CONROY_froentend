@@ -16,11 +16,16 @@ import { trackPixelAddToCart } from "@/lib/meta-pixel";
  * for only at checkout (components/checkout/CheckoutGate.tsx).
  */
 export function useAddToCart() {
-  const { addItem } = useCart();
+  const { addItem, closeCart } = useCart();
   const { user } = useAuth();
 
   return useCallback(
-    (product: Product, size: string, quantity = 1) => {
+    (
+      product: Product,
+      size: string,
+      quantity = 1,
+      { openDrawer = true }: { openDrawer?: boolean } = {},
+    ) => {
       addItem({
         productHandle: product.handle,
         title: product.title,
@@ -31,6 +36,10 @@ export function useAddToCart() {
         fit: product.fit,
         quantity,
       });
+      // addItem opens the cart drawer. Shop the Look shows its own bag
+      // animation instead; both state updates land in the same render, so
+      // the drawer never appears.
+      if (!openDrawer) closeCart();
       // Recorded the moment it's added — independent of whether an order ever
       // follows. Price is the price right now, so history can't be rewritten.
       trackCartAdd(
@@ -46,6 +55,6 @@ export function useAddToCart() {
         currency: product.currency,
       });
     },
-    [addItem, user?.phone],
+    [addItem, closeCart, user?.phone],
   );
 }

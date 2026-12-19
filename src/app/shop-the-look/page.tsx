@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { browseProducts } from "@/services/browse";
-import { PageHeader } from "@/layouts/PageHeader";
 import { buildLooks, isShoppable } from "@/lib/looks";
-import { LookStudio } from "@/sections/shop-the-look/LookStudio";
+import { ShopTheLook } from "@/sections/shop-the-look/ShopTheLook";
 
 export const metadata: Metadata = {
   title: "Shop the Look",
@@ -25,15 +24,6 @@ export default async function ShopTheLookPage() {
   const looks = buildLooks(products);
   const railProducts = products.filter(isShoppable);
 
-  return (
-    <>
-      <PageHeader
-        eyebrow="Styled by CONROY"
-        title="Shop the Look"
-        description="Complete outfits, put together by our team. Choose your size and add one piece or the whole look."
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Shop the Look" }]}
-      />
-      <LookStudio looks={looks} railProducts={railProducts} />
-    </>
-  );
+  // Full-screen: the runway carries the page title, so there is no banner.
+  return <ShopTheLook looks={looks} railProducts={railProducts} />;
 }

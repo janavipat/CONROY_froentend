@@ -110,3 +110,15 @@ export function shortDescription(p: Product): string {
   const first = p.description?.split(/(?<=[.!?])\s/)[0]?.trim() ?? "";
   return first.length > 110 ? `${first.slice(0, 107).trimEnd()}…` : first;
 }
+
+/**
+ * The photograph of a piece from behind, for the rail's "other side" view:
+ * the image whose alt text names the back view (not a pocket or patch
+ * detail). Falls back to the second photograph, then the first.
+ */
+export function backImage(p: Product): Product["images"][number] {
+  const back = p.images.find(
+    (img) => /\bback\b/i.test(img.alt ?? "") && !/pocket|patch|detail|angle|alternate/i.test(img.alt ?? ""),
+  );
+  return back ?? p.images[1] ?? p.images[0];
+}
