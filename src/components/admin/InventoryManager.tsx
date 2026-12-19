@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Loader } from "@/components/ui/Loader";
 import { SearchIcon } from "@/components/ui/Icons";
 import { cn } from "@/utils/cn";
+import { blurOnWheel } from "@/components/admin/format";
 
 const STATUSES: ProductStatus[] = ["active", "draft", "archived"];
 
@@ -84,9 +85,6 @@ export function InventoryManager() {
    * turned a ₹999 price into ₹997 on the product form, here multiplied by a
    * row per product. Blurring lets the page scroll and leaves the value alone.
    */
-  function blurOnWheel(e: React.WheelEvent<HTMLInputElement>) {
-    e.currentTarget.blur();
-  }
 
   async function save(i: InventoryItem) {
     setSavingId(i.handle);

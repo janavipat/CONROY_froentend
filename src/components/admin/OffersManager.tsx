@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/utils/cn";
 import { Loader } from "@/components/ui/Loader";
 import { ConfirmDialog } from "./ui";
+import { blurOnWheel } from "@/components/admin/format";
 
 const TYPE_LABEL: Record<OfferType, string> = {
   all_products: "All products",
@@ -129,9 +130,6 @@ export function OffersManager() {
    * <input type="number"> steps on scroll, which is what silently turned a
    * typed 999 into 997 on the product form.
    */
-  function blurOnWheel(e: React.WheelEvent<HTMLInputElement>) {
-    e.currentTarget.blur();
-  }
 
   async function save() {
     if (!form.title.trim()) return setError("Give the offer a name.");

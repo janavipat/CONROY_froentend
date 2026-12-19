@@ -20,20 +20,7 @@ import {
 } from "@/components/ui/Icons";
 import { ConfirmDialog } from "./ui";
 import { cn } from "@/utils/cn";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
+import { formatDateWithTime as formatDate } from "@/utils/format";
 
 /** Normalises an Indian phone number for a wa.me link (E.164 digits, no +). */
 function waNumber(raw: string): string {

@@ -10,16 +10,7 @@ import { StarIcon } from "@/components/ui/Icons";
 import { cn } from "@/utils/cn";
 import { ReviewForm } from "./ReviewForm";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(
-      new Date(iso),
-    );
-  } catch {
-    return "";
-  }
-}
+import { formatDate } from "@/utils/format";
 
 /** Compact green rating badge (Flipkart-style). */
 function RatingBadge({ value }: { value: number }) {

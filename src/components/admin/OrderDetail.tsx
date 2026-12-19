@@ -13,6 +13,7 @@ import { cn } from "@/utils/cn";
 import { ChevronLeftIcon, ReceiptIcon, ArrowRightIcon } from "@/components/ui/Icons";
 import { Card, CardHeader, StatusBadge, BrandLoader } from "./ui";
 import { ShipmentPanel } from "./ShipmentPanel";
+import { methodLabel } from "@/components/admin/format";
 
 function formatDateTime(iso: string): string {
   try {
@@ -26,14 +27,6 @@ function formatDateTime(iso: string): string {
   } catch {
     return "";
   }
-}
-
-function methodLabel(m: string): string {
-  const k = (m || "").toLowerCase();
-  if (k.includes("cod") || k.includes("cash")) return "Cash on Delivery";
-  if (k.includes("razor")) return "Razorpay";
-  if (!m) return "—";
-  return m.charAt(0).toUpperCase() + m.slice(1);
 }
 
 /**

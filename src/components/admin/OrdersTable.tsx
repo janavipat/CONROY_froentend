@@ -19,6 +19,7 @@ import { cn } from "@/utils/cn";
 import { SearchIcon, ChevronRightIcon } from "@/components/ui/Icons";
 import { Loader } from "@/components/ui/Loader";
 import { StatusBadge, CountUp, ConfirmDialog } from "./ui";
+import { methodLabel } from "@/components/admin/format";
 
 function formatDate(iso: string): string {
   try {
@@ -31,14 +32,6 @@ function formatDate(iso: string): string {
   } catch {
     return "";
   }
-}
-
-function methodLabel(m: string): string {
-  const k = (m || "").toLowerCase();
-  if (k.includes("cod") || k.includes("cash")) return "Cash on Delivery";
-  if (k.includes("razor")) return "Razorpay";
-  if (!m) return "—";
-  return m.charAt(0).toUpperCase() + m.slice(1);
 }
 
 const itemCount = (o: AdminOrder) => o.items.reduce((s, it) => s + it.quantity, 0);

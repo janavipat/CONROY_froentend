@@ -10,21 +10,9 @@ import {
   normalisePhone,
   PRESENCE_POLL_MS,
 } from "@/services/admin";
-import { formatCurrency } from "@/utils/format";
+import { formatCurrency, formatDate } from "@/utils/format";
 import { ChevronRightIcon } from "@/components/ui/Icons";
 import { Loader } from "@/components/ui/Loader";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
 
 /** Small green presence dot, matching the header's "Store online" language. */
 function OnlineDot() {

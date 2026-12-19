@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getAdminKey } from "@/lib/admin-auth";
 
 /**
  * Pre-configured Axios instance for the backend API. A request interceptor
@@ -42,12 +43,8 @@ api.interceptors.request.use((config) => {
     (config.url ?? "").includes("/admin") &&
     !config.headers.get("x-admin-key")
   ) {
-    try {
-      const key = localStorage.getItem("conroy.adminKey");
-      if (key) config.headers.set("x-admin-key", key);
-    } catch {
-      /* ignore */
-    }
+    const key = getAdminKey();
+    if (key) config.headers.set("x-admin-key", key);
   }
   return config;
 });

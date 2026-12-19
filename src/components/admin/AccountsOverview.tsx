@@ -2,22 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { adminGetAccounts, type AdminAccounts } from "@/services/admin";
-import { formatCurrency } from "@/utils/format";
+import { formatCurrency, formatDate } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import { UserIcon, ReturnIcon, ReceiptIcon, ChartIcon } from "@/components/ui/Icons";
 import { ReturnStageBadge } from "./ui";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
 
 /**
  * Payment state → colour, in the console's language: green settled, amber

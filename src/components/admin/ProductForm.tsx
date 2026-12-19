@@ -20,6 +20,7 @@ import { ConfirmDialog } from "./ui";
 import { CloseIcon, PlusIcon } from "@/components/ui/Icons";
 import { cn } from "@/utils/cn";
 import { formatCurrency } from "@/utils/format";
+import { blurOnWheel } from "@/components/admin/format";
 import {
   CATEGORY_FOR_TYPE,
   PRODUCT_TYPES,
@@ -235,9 +236,6 @@ export function ProductForm({ initial }: { initial?: Product }) {
    * 999, scroll down two notches to reach the button, save 997. Blurring on
    * wheel lets the page scroll and leaves the value alone.
    */
-  function blurOnWheel(e: React.WheelEvent<HTMLInputElement>) {
-    e.currentTarget.blur();
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

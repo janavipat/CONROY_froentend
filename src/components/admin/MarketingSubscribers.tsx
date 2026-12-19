@@ -4,18 +4,7 @@ import { useEffect, useState } from "react";
 import { adminListSubscribers, type AdminSubscriber } from "@/services/admin";
 import { Loader } from "@/components/ui/Loader";
 import { MailIcon } from "@/components/ui/Icons";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
+import { formatDate } from "@/utils/format";
 
 export function MarketingSubscribers() {
   const [subs, setSubs] = useState<AdminSubscriber[]>([]);

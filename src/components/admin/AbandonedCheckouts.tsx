@@ -5,16 +5,7 @@ import { useEffect, useState } from "react";
 import { adminGetAbandonedCustomers, type AbandonedCustomer } from "@/services/admin";
 import { Loader } from "@/components/ui/Loader";
 import { BagIcon } from "@/components/ui/Icons";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(
-      new Date(iso),
-    );
-  } catch {
-    return "";
-  }
-}
+import { formatDate } from "@/utils/format";
 
 export function AbandonedCheckouts() {
   const [rows, setRows] = useState<AbandonedCustomer[]>([]);

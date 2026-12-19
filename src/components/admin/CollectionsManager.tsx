@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { PlusIcon, SearchIcon } from "@/components/ui/Icons";
 import { ConfirmDialog } from "./ui";
 import { cn } from "@/utils/cn";
+import { slugify } from "@/utils/format";
 
 const EMPTY: AdminCollectionPayload = { title: "", subtitle: "", description: "", image: "" };
 
@@ -34,13 +35,6 @@ const thinScroll =
   "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/15";
 
 /** Mirrors the server's slug rule, for previewing the handle a title will get. */
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 function countLabel(n: number): string {
   if (n === -1) return "All products";

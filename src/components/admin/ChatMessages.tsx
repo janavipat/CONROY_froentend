@@ -15,20 +15,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ChatIcon, MailIcon, CloseIcon } from "@/components/ui/Icons";
 import { ChatStatusBadge, ConfirmDialog } from "./ui";
 import { cn } from "@/utils/cn";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
+import { formatDateWithTime as formatDate } from "@/utils/format";
 
 type Filter = "all" | ChatStatus;
 const FILTERS: Filter[] = ["all", ...CHAT_STATUSES];

@@ -13,6 +13,7 @@ import { Card, CardHeader, BrandLoader } from "./ui";
 import { formatCurrency } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import { BagIcon, TruckIcon, UserIcon, ClockIcon, ChartIcon } from "@/components/ui/Icons";
+import { labelDay } from "@/components/admin/format";
 
 /* ───────────────────────────── formatting ───────────────────────────────── */
 
@@ -43,15 +44,6 @@ function fmtDay(iso: string): string {
     return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(iso));
   } catch {
     return "";
-  }
-}
-function labelDay(day: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(
-      new Date(`${day}T00:00:00`),
-    );
-  } catch {
-    return day;
   }
 }
 function initials(name: string): string {

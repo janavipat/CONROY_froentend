@@ -15,24 +15,12 @@ import {
   type AdminReturn,
   type CustomerActivity,
 } from "@/services/admin";
-import { formatCurrency } from "@/utils/format";
+import { formatCurrency, formatDate } from "@/utils/format";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/Icons";
 import { cn } from "@/utils/cn";
 import { Loader } from "@/components/ui/Loader";
 import { StatusBadge, ReturnStageBadge } from "./ui";
 import { NO_NAME } from "./CustomersTable";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
 
 /** "03:25 PM" — the day is already the group heading, so the date is dropped. */
 function formatTime(iso: string): string {

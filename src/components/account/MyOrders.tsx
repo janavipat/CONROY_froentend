@@ -7,24 +7,12 @@ import { canCancel, fetchMyOrders, fulfillmentBadge, fulfillmentOf } from "@/ser
 import { fetchMyReturns, returnStatusBadge, type ReturnRecord } from "@/services/returns";
 import { ReturnDialog } from "@/components/account/ReturnDialog";
 import { CancelOrderDialog } from "@/components/account/CancelOrderDialog";
-import { formatCurrency } from "@/utils/format";
+import { formatCurrency, formatDate } from "@/utils/format";
 import { Button } from "@/components/ui/Button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { BagIcon, ReturnIcon, TruckIcon, ShieldIcon, CloseIcon } from "@/components/ui/Icons";
 import { cn } from "@/utils/cn";
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
 
 /** Outline actions — 44px tall, 12px radius, no filled/heavy colour. */
 const ACTION_BASE =

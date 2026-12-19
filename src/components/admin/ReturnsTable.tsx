@@ -10,7 +10,7 @@ import {
   type AdminReturn,
   type AdminReturnStatus,
 } from "@/services/admin";
-import { formatCurrency } from "@/utils/format";
+import { formatCurrency, formatDate } from "@/utils/format";
 import {
   CheckIcon,
   CloseIcon,
@@ -32,16 +32,6 @@ const STATUSES: AdminReturnStatus[] = [
   "replaced",
   "completed",
 ];
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(
-      new Date(iso),
-    );
-  } catch {
-    return "";
-  }
-}
 
 function returnTotal(r: AdminReturn): number {
   return r.items.reduce((s, it) => s + it.price * it.quantity, 0);

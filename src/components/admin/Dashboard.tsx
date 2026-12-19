@@ -16,6 +16,7 @@ import { formatCurrency } from "@/utils/format";
 import { cn } from "@/utils/cn";
 import { Card, CardHeader, StatusBadge, Delta, Sparkline, BrandLoader } from "./ui";
 import { StockAlertsCard } from "./StockAlertsCard";
+import { labelDay } from "@/components/admin/format";
 import {
   BagIcon,
   TruckIcon,
@@ -74,15 +75,6 @@ function windowDelta(series: number[], start: number, end: number): number | nul
 }
 
 /** "2026-08-12" → "12 Aug". */
-function labelDay(day: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(
-      new Date(`${day}T00:00:00`),
-    );
-  } catch {
-    return day;
-  }
-}
 
 /* ──────────────────────────── sales overview ────────────────────────────── */
 
