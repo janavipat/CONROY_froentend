@@ -35,9 +35,7 @@ const buttonClass =
 /**
  * Phone number + OTP (WhatsApp) — sign-in and sign-up both authenticate by
  * mobile number, matching the account's identity in the DB. No email is
- * collected here at all (that's the checkout form's job) — email + password
- * auth (EmailAuthForm) is commented out in LoginExperience.tsx in favor of
- * this.
+ * collected here at all (that's the checkout form's job).
  */
 export function PhoneOtpAuth({ mode = "signin" }: { mode?: AuthMode }) {
   const { user, initializing, isConfigured, demoCode, sendOtp, verifyOtp, signOut } = useAuth();

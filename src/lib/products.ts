@@ -201,10 +201,3 @@ export function getProductsForCollection(handle: string): Product[] {
     .filter((p): p is Product => Boolean(p));
 }
 
-export function searchProducts(query: string): Product[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  return PRODUCTS.filter((p) =>
-    [p.title, p.tagline, p.color, p.fit, p.description].join(" ").toLowerCase().includes(q),
-  );
-}

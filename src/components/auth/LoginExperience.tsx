@@ -3,9 +3,6 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PhoneOtpAuth } from "@/components/auth/PhoneOtpAuth";
-// Email + password auth — commented out in favor of phone OTP (WhatsApp).
-// Swap the import above and the component below to bring it back.
-// import { EmailAuthForm } from "@/components/auth/EmailAuthForm";
 import { cn } from "@/utils/cn";
 import { REDIRECT_PARAM, withRedirect } from "@/lib/auth/redirect";
 

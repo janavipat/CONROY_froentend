@@ -3,10 +3,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { startPhoneOtp, verifyPhoneOtp, type AuthUser, type AuthMode } from "@/services/auth";
 import { SESSION_EXPIRED_EVENT, SESSION_STORAGE_KEY } from "@/services/api";
-// Email + password auth (registerWithPassword/loginWithPassword) is commented
-// out — phone OTP via WhatsApp is the primary authentication method again.
-// Re-enable by restoring this import and the register/login block below.
-// import { registerWithPassword, loginWithPassword } from "@/services/auth";
 
 export type { AuthUser };
 
@@ -29,11 +25,6 @@ interface AuthContextValue {
     code: string,
     opts?: { mode?: AuthMode; email?: string; fullName?: string },
   ) => Promise<{ error: string | null }>;
-  // register: (
-  //   opts: { email: string; password: string; phone: string; fullName: string },
-  //   remember: boolean,
-  // ) => Promise<{ error: string | null }>;
-  // login: (email: string, password: string, remember: boolean) => Promise<{ error: string | null }>;
   /** Updates the cached user's name (after a successful profile edit). */
   setUserName: (name: string) => void;
   signOut: () => Promise<void>;
@@ -110,30 +101,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  // Email + password — commented out alongside the import above. Restore
-  // both together to bring this back.
-  // const register = useCallback(
-  //   async (
-  //     opts: { email: string; password: string; phone: string; fullName: string },
-  //     rememberMe: boolean,
-  //   ) => {
-  //     remember.current = rememberMe;
-  //     const res = await registerWithPassword(opts);
-  //     if (!res.ok || !res.user) return { error: res.message };
-  //     persistSession(res, rememberMe);
-  //     return { error: null };
-  //   },
-  //   [],
-  // );
-  //
-  // const login = useCallback(async (email: string, password: string, rememberMe: boolean) => {
-  //   remember.current = rememberMe;
-  //   const res = await loginWithPassword(email, password);
-  //   if (!res.ok || !res.user) return { error: res.message };
-  //   persistSession(res, rememberMe);
-  //   return { error: null };
-  // }, []);
-
   const setUserName = useCallback((name: string) => {
     setUser((prev) => {
       if (!prev) return prev;
@@ -173,8 +140,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         demoCode: lastSend?.code ?? DEFAULT_DEMO,
         sendOtp,
         verifyOtp,
-        // register,
-        // login,
         setUserName,
         signOut,
       }}

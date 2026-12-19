@@ -15,10 +15,6 @@ export function formatCurrency(amount: number, currency = "INR"): string {
   return FORMATTERS[key].format(amount);
 }
 
-export function pluralize(count: number, singular: string, plural?: string): string {
-  return count === 1 ? singular : plural ?? `${singular}s`;
-}
-
 export function slugify(value: string): string {
   return value
     .toLowerCase()

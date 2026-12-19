@@ -33,6 +33,3 @@ export const COUNTRIES: Country[] = [
 
 export const DEFAULT_COUNTRY = COUNTRIES[0];
 
-export function findCountryByIso(iso2: string): Country {
-  return COUNTRIES.find((c) => c.iso2 === iso2) ?? DEFAULT_COUNTRY;
-}

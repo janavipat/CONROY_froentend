@@ -7,13 +7,6 @@ export interface ProductImage {
   alt: string;
 }
 
-export interface ProductVariant {
-  id: string;
-  size: string;
-  fit: FitType;
-  available: boolean;
-}
-
 export interface Product {
   id: string;
   handle: string;
@@ -107,14 +100,6 @@ export interface ReviewSummary {
   breakdown: Record<string, number>;
   /** All review photos, newest first. */
   photos: string[];
-}
-
-export interface Testimonial {
-  quote: string;
-  author: string;
-  location: string;
-  rating: number;
-  timeframe: string;
 }
 
 export interface ServiceFeature {
