@@ -186,8 +186,10 @@ function Experience({ looks, railProducts }: { looks: Look[]; railProducts: Prod
   return (
     <>
       <section aria-label="Shop the look" className="relative bg-mist">
-        <div className="grid lg:h-[calc(100svh-81px)] lg:min-h-[660px] lg:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)]">
-          <div className="h-[70svh] min-h-[460px] sm:h-[78svh] lg:h-full">
+        {/* Two balanced columns, one screen tall on desktop: runway left, the
+            look's pieces right on a slightly lighter ground. */}
+        <div className="mx-auto grid max-w-[110rem] lg:h-[calc(100svh-81px)] lg:min-h-[640px] lg:grid-cols-[minmax(0,1fr)_minmax(540px,0.9fr)] xl:grid-cols-[minmax(0,1.05fr)_minmax(600px,0.95fr)]">
+          <div className="h-[72svh] min-h-[480px] sm:h-[74svh] lg:h-full lg:min-h-0">
             <Runway
               looks={looks}
               active={active}
@@ -198,7 +200,7 @@ function Experience({ looks, railProducts }: { looks: Look[]; railProducts: Prod
               onSelect={select}
             />
           </div>
-          <div className="border-t border-ink/5 px-5 pb-10 pt-7 sm:px-8 lg:border-t-0 lg:py-6 lg:pl-2 lg:pr-[max(2rem,calc((100vw-96rem)/2+2.5rem))]">
+          <div className="border-t border-ink/[0.07] bg-white/45 px-5 pb-10 pt-7 sm:px-8 lg:min-h-0 lg:border-l lg:border-t-0 lg:px-10 lg:py-7 xl:px-12">
             <LookPanel
               look={look}
               sizes={sizes}

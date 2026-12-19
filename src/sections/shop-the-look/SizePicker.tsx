@@ -15,6 +15,7 @@ export function SizePicker({
   onChange,
   label,
   className,
+  layout = "row",
 }: {
   sizes: string[];
   value?: string;
@@ -22,9 +23,14 @@ export function SizePicker({
   onChange: (size: string) => void;
   label: string;
   className?: string;
+  /**
+   * "row": chips in one line, for wide spaces. "grid": three equal columns,
+   * so every card in a look lines its sizes up the same way.
+   */
+  layout?: "row" | "grid";
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex flex-wrap gap-1.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cn(layout === "grid" ? "grid grid-cols-3 gap-1.5" : "flex flex-wrap gap-1.5", className)}>
       {ordered(sizes).map((s) => (
         <button
           key={s}
@@ -33,7 +39,8 @@ export function SizePicker({
           aria-checked={value === s}
           onClick={() => onChange(s)}
           className={cn(
-            "grid h-8 min-w-8 place-items-center rounded-sm border px-1.5 text-xs tabular-nums transition-colors",
+            "grid h-8 place-items-center rounded-sm border px-1.5 text-xs tabular-nums transition-colors",
+            layout === "grid" ? "w-full" : "min-w-9",
             value === s
               ? "border-ink bg-ink text-white"
               : error

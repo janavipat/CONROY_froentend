@@ -4,19 +4,23 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { Product } from "@/types";
 import type { Look } from "@/lib/looks";
-import { shortDescription } from "@/lib/looks";
 import { formatCurrency } from "@/utils/format";
 import { productDisplayTitle } from "@/lib/catalog-taxonomy";
 import { CheckIcon } from "@/components/ui/Icons";
 import { cn } from "@/utils/cn";
-import { GarmentCrop, Hanger } from "./Garment";
+import { GARMENT_ASPECT, GarmentCrop, Hanger } from "./Garment";
 import { SizePicker } from "./SizePicker";
 
 const WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six"];
 
 /**
- * The pieces in the look, hung on one rod beside the runway, each with its
- * sizes and an Add button, and the whole look's total under them.
+ * The pieces in the look, beside the runway.
+ *
+ * Tablet and up: equal cards side by side, each part of a card on the same
+ * line as its neighbours — the garment hanging from one shared rod, then
+ * role, name, price, sizes and Add. Phone: one row per piece (garment left,
+ * details right) instead of three narrow columns. Complete the Look sits
+ * apart under a rule, with the look's total.
  */
 export function LookPanel({
   look,
@@ -47,16 +51,18 @@ export function LookPanel({
   const n = look.pieces.length;
   const total = look.pieces.reduce((sum, p) => sum + p.price, 0);
   const allAdded = look.pieces.every((p) => added.has(p.handle));
+  const cols = n >= 3 ? "sm:grid-cols-3" : n === 2 ? "sm:grid-cols-2" : "sm:grid-cols-1";
 
   return (
-    <div className="flex h-full flex-col justify-center">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-[0.6875rem] uppercase tracking-[0.18em] text-stone">In this look</p>
+    <div className="flex h-full flex-col">
+      {/* Heading */}
+      <div className="flex items-end justify-between gap-4 border-b border-ink/[0.08] pb-4">
+        <div className="min-w-0">
+          <p className="text-[0.6875rem] uppercase tracking-[0.2em] text-stone">In this look</p>
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={look.id}
-              className="nav-label mt-1.5 text-ink"
+              className="mt-1.5 text-[0.8125rem] font-medium uppercase tracking-[0.14em] text-ink"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -66,30 +72,41 @@ export function LookPanel({
             </motion.p>
           </AnimatePresence>
         </div>
+        <Link
+          href={`/products/${look.hero.handle}`}
+          className="shrink-0 text-[0.6875rem] uppercase tracking-[0.16em] text-ink-soft underline-offset-4 max-sm:hidden transition-colors hover:text-accent hover:underline"
+        >
+          View worn piece
+        </Link>
       </div>
 
-      {/* The rod, with the pieces hanging from it */}
-      <div className="relative mt-5">
-        <div aria-hidden className="absolute inset-x-0 top-[3px] h-[2px] rounded-full bg-ink/60" />
+      {/* The pieces */}
+      <div className="flex min-h-0 flex-1 flex-col justify-center py-6 lg:py-5">
         <AnimatePresence mode="wait" initial={false}>
           <motion.ul
             key={look.id}
-            className={cn(
-              "relative grid gap-x-3 sm:gap-x-5",
-              n >= 3 ? "grid-cols-3" : n === 2 ? "grid-cols-2" : "grid-cols-1",
-            )}
-            exit={{ opacity: 0, y: reduce ? 0 : 10, transition: { duration: 0.16 } }}
+            className={cn("relative grid grid-cols-1 gap-y-6 sm:gap-x-6 lg:gap-x-5 xl:gap-x-7", cols)}
+            exit={{ opacity: 0, y: reduce ? 0 : 8, transition: { duration: 0.16 } }}
           >
+            {/* One rod across the row (tablet and up). */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-[5px] hidden h-[2px] rounded-full bg-ink/55 sm:block"
+            />
+
             {look.pieces.map((p, i) => {
               const isAdded = added.has(p.handle);
               const isMissing = missing.has(p.handle);
               return (
-                <li key={p.handle} className="flex min-w-0 flex-col">
-                  {/* Swings in from the hook when the look changes. */}
+                <li
+                  key={p.handle}
+                  className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-x-4 border-b border-ink/[0.06] pb-6 last:border-b-0 last:pb-0 sm:flex sm:flex-col sm:border-b-0 sm:pb-0"
+                >
+                  {/* Garment, swinging in from its hook when the look changes */}
                   <motion.div
-                    className="flex flex-col items-center"
+                    className="flex flex-col items-center sm:w-full"
                     style={{ originY: 0 }}
-                    initial={reduce ? { opacity: 0 } : { opacity: 0, y: -16, rotate: -9 }}
+                    initial={reduce ? { opacity: 0 } : { opacity: 0, y: -14, rotate: -8 }}
                     animate={{ opacity: 1, y: 0, rotate: 0 }}
                     transition={
                       reduce
@@ -101,70 +118,84 @@ export function LookPanel({
                           }
                     }
                   >
-                    <Hanger className="relative z-10 -mb-1 text-ink/70" />
+                    <Hanger className="relative z-10 -mb-1 w-[78px] text-ink/70 sm:w-[min(72%,96px)]" />
                     <Link
                       href={`/products/${p.handle}`}
                       aria-label={`${p.title} — view details`}
-                      className="block w-[min(100%,15svh)] transition-opacity duration-300 lg:w-[min(100%,14.5svh)]"
+                      className="block transition-opacity duration-300"
                       style={{ opacity: lifted.has(p.handle) ? 0 : 1 }}
                     >
-                      <GarmentCrop
-                        ref={garmentRef(p.handle)}
-                        src={p.images[0].src}
-                        alt={`${p.title}`}
-                        sizes="(max-width: 1024px) 60vw, 384px"
-                      />
+                      {/* Fixed height, so every card's details start on the same line. */}
+                      <div
+                        className="h-[160px] sm:h-[clamp(150px,22svh,236px)]"
+                        style={{ aspectRatio: GARMENT_ASPECT }}
+                      >
+                        <GarmentCrop
+                          ref={garmentRef(p.handle)}
+                          src={p.images[0].src}
+                          alt={p.title}
+                          sizes="(max-width: 640px) 260px, 384px"
+                        />
+                      </div>
                     </Link>
                   </motion.div>
 
+                  {/* Details */}
                   <motion.div
-                    className="mt-3 flex flex-1 flex-col"
+                    className="flex min-w-0 flex-1 flex-col sm:mt-4 sm:w-full"
                     initial={{ opacity: 0, y: reduce ? 0 : 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35, delay: 0.12 + i * 0.06 }}
                   >
-                    <p className="text-[0.625rem] uppercase tracking-[0.16em] text-stone">
+                    <p className="text-[0.625rem] uppercase tracking-[0.18em] text-stone">
                       {i === 0 ? "Worn on the runway" : "Pairs with"}
                     </p>
                     <Link
                       href={`/products/${p.handle}`}
-                      className="mt-1 line-clamp-2 text-[0.8125rem] font-medium leading-snug text-ink hover:text-accent"
+                      className="mt-1.5 line-clamp-2 text-[0.875rem] font-medium leading-[1.35] text-ink transition-colors hover:text-accent sm:h-[2.7em]"
                     >
                       {productDisplayTitle(p)}
                     </Link>
-                    <p className="mt-1 line-clamp-2 text-[0.6875rem] leading-relaxed text-ink-soft max-sm:hidden">
-                      {shortDescription(p)}
-                    </p>
-                    <p className="price mt-1.5 text-[0.8125rem] text-ink">
-                      {formatCurrency(p.price, p.currency)}
-                    </p>
+                    <p className="price mt-1 text-[0.875rem] text-ink">{formatCurrency(p.price, p.currency)}</p>
+
                     <SizePicker
-                      className="mt-2"
+                      className="mt-3"
+                      layout="grid"
                       label={`Size for ${p.title}`}
                       sizes={p.sizes}
                       value={sizes[p.handle]}
                       error={isMissing}
                       onChange={(s) => onSize(p, s)}
                     />
-                    <div className="mt-auto pt-3">
-                      <button
-                        type="button"
-                        onClick={() => onAdd(p)}
-                        aria-label={`Add ${p.title} to bag`}
-                        className={cn(
-                          "flex h-9 w-full items-center justify-center gap-1.5 rounded-(--radius-button) text-[0.6875rem] font-medium uppercase tracking-[0.16em] text-white transition-colors duration-300",
-                          isAdded ? "bg-accent" : "bg-ink hover:bg-accent",
-                        )}
-                      >
-                        {isAdded ? (
-                          <>
-                            Added <CheckIcon className="h-3.5 w-3.5" />
-                          </>
-                        ) : (
-                          "Add"
-                        )}
-                      </button>
-                    </div>
+                    <p
+                      className={cn(
+                        "mt-1 h-4 text-[0.6875rem] font-medium text-accent transition-opacity",
+                        isMissing ? "opacity-100" : "opacity-0",
+                      )}
+                      aria-hidden={!isMissing}
+                    >
+                      Choose a size
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => onAdd(p)}
+                      aria-label={`Add ${p.title} to bag`}
+                      className={cn(
+                        "mt-1 flex h-10 w-full items-center justify-center gap-1.5 rounded-(--radius-button) text-[0.6875rem] font-medium uppercase tracking-[0.18em] transition-colors duration-300",
+                        isAdded
+                          ? "bg-accent text-white"
+                          : "border border-ink bg-transparent text-ink hover:bg-ink hover:text-white",
+                      )}
+                    >
+                      {isAdded ? (
+                        <>
+                          Added <CheckIcon className="h-3.5 w-3.5" />
+                        </>
+                      ) : (
+                        "Add to bag"
+                      )}
+                    </button>
                   </motion.div>
                 </li>
               );
@@ -173,48 +204,50 @@ export function LookPanel({
         </AnimatePresence>
       </div>
 
-      {/* Complete the look */}
-      <button
-        type="button"
-        onClick={onComplete}
-        className="mt-6 flex h-14 w-full items-center justify-between gap-4 rounded-(--radius-button) bg-ink px-5 text-white transition-colors duration-300 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent sm:px-6"
-      >
-        <span className="inline-flex items-center gap-2 text-[0.75rem] font-medium uppercase tracking-[0.18em]">
-          {allAdded ? (
+      {/* Complete the look, set apart under a rule */}
+      <div className="border-t border-ink/[0.08] pt-5">
+        <button
+          type="button"
+          onClick={onComplete}
+          className="flex h-14 w-full items-center justify-between gap-4 rounded-(--radius-button) bg-ink px-5 sm:px-6 text-white transition-colors duration-300 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent"
+        >
+          <span className="inline-flex items-center gap-2 whitespace-nowrap text-[0.75rem] font-medium uppercase tracking-[0.16em] sm:tracking-[0.2em]">
+            {allAdded ? (
+              <>
+                Look added <CheckIcon className="h-4 w-4" />
+              </>
+            ) : (
+              "Complete the look"
+            )}
+          </span>
+          <span className="flex items-baseline gap-2">
+            <span className="whitespace-nowrap text-[0.625rem] uppercase tracking-[0.18em] text-white/60 max-[400px]:hidden">
+              {n} {n === 1 ? "piece" : "pieces"}
+            </span>
+            <span className="text-[0.9375rem] tabular-nums">{formatCurrency(total, look.hero.currency)}</span>
+          </span>
+        </button>
+        <p
+          aria-live="polite"
+          className={cn(
+            "mt-2.5 min-h-[1.25rem] text-[0.6875rem] leading-relaxed",
+            status?.tone === "error" ? "text-accent" : "text-stone",
+          )}
+        >
+          {status ? (
             <>
-              Look added <CheckIcon className="h-4 w-4" />
+              {status.text}
+              {status.tone === "success" && (
+                <button type="button" onClick={onViewBag} className="ml-2 text-ink underline underline-offset-2">
+                  View bag
+                </button>
+              )}
             </>
           ) : (
-            "Complete the look"
+            "Choose your waist size once — it carries across the look. Offers apply in your bag."
           )}
-        </span>
-        <span className="text-[0.75rem] uppercase tracking-[0.14em] text-white/70">
-          Total{" "}
-          <span className="ml-1 text-[0.875rem] tracking-normal text-white tabular-nums">
-            {formatCurrency(total, look.hero.currency)}
-          </span>
-        </span>
-      </button>
-      <p
-        aria-live="polite"
-        className={cn(
-          "mt-2.5 min-h-5 text-[0.6875rem] leading-relaxed",
-          status?.tone === "error" ? "text-accent" : "text-stone",
-        )}
-      >
-        {status ? (
-          <>
-            {status.text}
-            {status.tone === "success" && (
-              <button type="button" onClick={onViewBag} className="ml-2 text-ink underline underline-offset-2">
-                View bag
-              </button>
-            )}
-          </>
-        ) : (
-          "Choose your waist size once — it carries across the look. Offers apply in your bag."
-        )}
-      </p>
+        </p>
+      </div>
     </div>
   );
 }

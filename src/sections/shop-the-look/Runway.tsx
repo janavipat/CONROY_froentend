@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import {
   AnimatePresence,
   motion,
@@ -73,9 +72,10 @@ export function Runway({
   const count = looks.length;
 
   return (
+    <div className="flex h-full flex-col">
     <div
       ref={stage}
-      className="relative isolate h-full min-h-[440px] select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+      className="relative isolate min-h-0 flex-1 select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       tabIndex={0}
       role="region"
       aria-roledescription="carousel"
@@ -94,7 +94,7 @@ export function Runway({
             "radial-gradient(ellipse 55% 60% at 50% 58%, rgba(255,255,255,0.55), transparent 70%)",
         }}
       />
-      <div aria-hidden className="pointer-events-none absolute inset-x-[8%] bottom-[22%] h-px bg-ink/10 sm:bottom-[9%]" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-[10%] bottom-[4%] h-px bg-ink/10" />
 
       {/* The track. Pan anywhere on the stage; vertical scrolling still works on touch. */}
       <motion.div
@@ -140,17 +140,20 @@ export function Runway({
         <p className="mt-1 text-[0.6875rem] uppercase tracking-[0.16em] text-stone">Styled by CONROY</p>
       </div>
 
-      {/* Look title and controls, along the floor */}
-      <div className="absolute inset-x-5 bottom-5 z-[60] flex items-end justify-between gap-4 sm:inset-x-8 sm:bottom-7">
-        <div className="pointer-events-none min-w-0">
+    </div>
+
+      {/* Look number, title and controls: their own strip under the stage,
+          so nothing sits over the models. */}
+      <div className="flex items-center justify-between gap-4 border-t border-ink/[0.07] px-5 py-4 sm:px-8 lg:px-10 lg:py-5">
+        <div className="min-w-0">
           <p className="text-[0.6875rem] uppercase tracking-[0.18em] text-stone tabular-nums">
             Look {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
           </p>
-          <div className="relative mt-1 h-[2.1rem] overflow-hidden sm:h-[2.6rem]">
+          <div className="relative mt-0.5 h-[2rem] overflow-hidden sm:h-[2.4rem]">
             <AnimatePresence initial={false} mode="popLayout">
               <motion.p
                 key={look.id}
-                className="truncate font-display text-[1.3rem] leading-[1.55] text-ink sm:text-[1.9rem] sm:leading-[1.35]"
+                className="truncate font-display text-[1.3rem] leading-[1.55] text-ink sm:text-[1.7rem] sm:leading-[1.4]"
                 initial={{ y: reduce ? 0 : "100%", opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: reduce ? 0 : "-100%", opacity: 0 }}
@@ -161,7 +164,7 @@ export function Runway({
             </AnimatePresence>
           </div>
           {/* Progress: one tick per look. */}
-          <div className="mt-3 flex gap-1.5" aria-hidden>
+          <div className="mt-2 flex gap-1.5" aria-hidden>
             {looks.map((l, i) => (
               <span
                 key={l.id}
@@ -174,12 +177,6 @@ export function Runway({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href={`/products/${look.hero.handle}`}
-            className="nav-label mr-3 hidden text-ink-soft transition-colors hover:text-accent xl:inline"
-          >
-            View worn piece
-          </Link>
           <RoundButton label="Previous look" onClick={() => onStep(-1)}>
             <ChevronLeftIcon className="h-4 w-4" />
           </RoundButton>
@@ -234,7 +231,7 @@ function RunwayModel({
 
   return (
     <motion.div
-      className="pointer-events-none absolute inset-x-0 bottom-[22%] flex h-[70%] justify-center sm:bottom-[9%] sm:h-[83%]"
+      className="pointer-events-none absolute inset-x-0 bottom-[4%] flex h-[88%] justify-center"
       style={{ zIndex }}
     >
       <motion.button
