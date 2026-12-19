@@ -7,6 +7,7 @@ import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistr
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { IosInstallGuide } from "@/components/pwa/IosInstallGuide";
 import { Providers } from "./providers";
+import { serializeJsonLd } from "@/lib/seo";
 
 // Display — Bodoni Moda: the didone the fashion press is set in. Extreme
 // stroke contrast, so it is used at display sizes only; below about 24px the
@@ -186,7 +187,7 @@ export default function RootLayout({
             WebSite here means no route repeats them and none can conflict. */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_SCHEMA) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(SITE_SCHEMA) }}
         />
         <Providers>
           <StoreChrome>{children}</StoreChrome>

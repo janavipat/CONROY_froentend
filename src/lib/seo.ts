@@ -196,3 +196,12 @@ export function jsonLd(...nodes: unknown[]) {
     "@graph": nodes.filter(Boolean),
   };
 }
+
+/**
+ * Serialise structured data for a <script type="application/ld+json"> tag.
+ * Names and descriptions are admin-entered; a "</script>" in one would end the
+ * tag early. Escaping "<" as \u003c parses to the same JSON and prevents that.
+ */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}

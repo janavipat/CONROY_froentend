@@ -93,6 +93,28 @@ const nextConfig: NextConfig = {
   // Hide the floating Next.js dev indicator ("N" badge) shown on every page.
   devIndicators: false,
 
+  /*
+   * Baseline security headers on every response. Deliberately no
+   * Content-Security-Policy yet: Razorpay Checkout, the Meta Pixel and the
+   * image hosts each need entries, and a wrong CSP breaks payments silently —
+   * it needs its own tested change. None of these three affect those scripts.
+   */
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Browsers must not guess a different content type than the one sent.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Full URLs (with query strings) stay on this site; other sites see the origin only.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Only this site may frame its pages (clickjacking). Razorpay's own frame is unaffected.
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+    ];
+  },
+
   // Linen was briefly a sub-page of Trousers; it is now its own category.
   async redirects() {
     return [{ source: "/trousers/linen", destination: "/linen", permanent: true }];

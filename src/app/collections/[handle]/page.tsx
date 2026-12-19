@@ -8,7 +8,7 @@ import { Container } from "@/components/ui/Container";
 import { BoxIcon } from "@/components/ui/Icons";
 import { ProductBrowser } from "@/components/product/ProductBrowser";
 import { PageHeader } from "@/layouts/PageHeader";
-import { breadcrumbSchema, itemListSchema, jsonLd, truncate } from "@/lib/seo";
+import { breadcrumbSchema, itemListSchema, jsonLd, truncate, serializeJsonLd } from "@/lib/seo";
 
 /**
  * Pre-render the collections that exist, not the bundled sample.
@@ -117,7 +117,7 @@ export default async function CollectionPage(props: PageProps<"/collections/[han
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
       />
       <PageHeader
         eyebrow={collection.subtitle}

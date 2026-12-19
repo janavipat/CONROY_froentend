@@ -4,7 +4,7 @@ import { fetchCollections } from "@/services/catalog";
 import { Container } from "@/components/ui/Container";
 import { ProductBrowser } from "@/components/product/ProductBrowser";
 import { PageHeader } from "@/layouts/PageHeader";
-import { breadcrumbSchema, itemListSchema, jsonLd } from "@/lib/seo";
+import { breadcrumbSchema, itemListSchema, jsonLd, serializeJsonLd } from "@/lib/seo";
 
 /**
  * The shared shell for every browse route — New In, Denim and its fits,
@@ -75,7 +75,7 @@ export async function BrowseLayout({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
       />
       <PageHeader
         eyebrow={eyebrow}

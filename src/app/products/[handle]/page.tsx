@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchAllProducts, fetchProductByHandle } from "@/services/catalog";
 import { SITE } from "@/lib/site";
-import { breadcrumbSchema, jsonLd, productSchema, productSeoTitle, truncate } from "@/lib/seo";
+import { breadcrumbSchema, jsonLd, productSchema, productSeoTitle, truncate, serializeJsonLd } from "@/lib/seo";
 import { formatCurrency } from "@/utils/format";
 import { isUnisex, productDisplayTitle, productLabel } from "@/lib/catalog-taxonomy";
 import { Container } from "@/components/ui/Container";
@@ -106,7 +106,7 @@ export default async function ProductPage(props: PageProps<"/products/[handle]">
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
       />
       <MetaViewContent
         handle={product.handle}
