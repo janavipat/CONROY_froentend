@@ -2,38 +2,39 @@ import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { browseProducts } from "@/services/browse";
 import { PageHeader } from "@/layouts/PageHeader";
-import { buildLooks, isShoppable } from "@/lib/looks";
-import { LookStudio } from "@/sections/shop-the-look/LookStudio";
+import { ShopTheLookEdit } from "@/sections/ShopTheLookEdit";
 
 export const metadata: Metadata = {
   title: "Shop the Look",
-  description: "Complete CONROY looks, styled and ready to wear — choose your size and add one piece or the whole look.",
+  description: "Complete CONROY looks, styled and ready to wear.",
   alternates: { canonical: "/shop-the-look" },
   openGraph: { title: `Shop the Look | ${SITE.name}`, url: `${SITE.url}/shop-the-look`, images: [`${SITE.url}/opengraph-image`] },
 };
 
 /**
- * Shop the Look — interactive looks built from the live catalogue.
- *
- * Products come from the catalogue API (Supabase behind it) through the same
- * `browseProducts` the collection pages use, so drafts and archived products
- * stay hidden and prices, photographs and sizes are always current. The looks
- * themselves are derived in lib/looks.ts; nothing here is hardcoded.
+ * A look is a curated set of products with its own editorial image — that
+ * needs a data model and admin UI which are still to come. Until then the page
+ * shows one edit composed from assets that already exist (brand photography
+ * plus live products) rather than an apology, so the route is useful on a live
+ * storefront. Nothing here is invented: every piece links to a real product.
  */
 export default async function ShopTheLookPage() {
-  const products = await browseProducts({});
-  const looks = buildLooks(products);
-  const railProducts = products.filter(isShoppable);
+  const denim = await browseProducts({ category: "Denim" });
 
   return (
     <>
       <PageHeader
         eyebrow="Styled by CONROY"
         title="Shop the Look"
-        description="Complete outfits, put together by our team. Choose your size and add one piece or the whole look."
+        description="Complete outfits, put together by our team."
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Shop the Look" }]}
       />
-      <LookStudio looks={looks} railProducts={railProducts} />
+      <ShopTheLookEdit
+        products={denim}
+        href="/denim"
+        ctaLabel="Shop the denim edit"
+        withHeading={false}
+      />
     </>
   );
 }

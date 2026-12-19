@@ -3,20 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/types";
+import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth/auth-context";
 import {
   clearPendingCartItem,
   readPendingCartItem,
 } from "@/lib/pending-cart";
 import { useToast } from "@/components/ui/Toast";
-import { useAddToCart } from "@/lib/use-add-to-cart";
+import { trackCartAdd } from "@/services/analytics";
+import { trackPixelAddToCart } from "@/lib/meta-pixel";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/Button";
 import { CheckIcon, MinusIcon, PlusIcon } from "@/components/ui/Icons";
 
 /** Size + quantity selector with add-to-cart. Shared by Quick View and PDP. */
 export function AddToCartForm({ product, compact = false }: { product: Product; compact?: boolean }) {
-  const addToCart = useAddToCart();
+  const { addItem } = useCart();
   const { user } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
@@ -37,7 +39,30 @@ export function AddToCartForm({ product, compact = false }: { product: Product; 
 
   /** Puts the item in the cart — signed in or not. */
   function commitAdd(chosen: string, qty: number) {
-    addToCart(product, chosen, qty);
+    addItem({
+      productHandle: product.handle,
+      title: product.title,
+      image: product.images[0].src,
+      price: product.price,
+      currency: product.currency,
+      size: chosen,
+      fit: product.fit,
+      quantity: qty,
+    });
+    // Recorded the moment it's added — independent of whether an order ever
+    // follows. Price is the price right now, so history can't be rewritten.
+    trackCartAdd(
+      product.handle,
+      { phone: user?.phone },
+      { size: chosen, quantity: qty, price: product.price, currency: product.currency },
+    );
+    trackPixelAddToCart({
+      id: product.handle,
+      name: product.title,
+      quantity: qty,
+      price: product.price,
+      currency: product.currency,
+    });
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   }
