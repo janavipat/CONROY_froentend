@@ -16,22 +16,20 @@ import { useCart } from "@/lib/cart-context";
 import { BagFlightProvider, useBagFlight } from "./BagFlight";
 import { Runway, loopDistance } from "./Runway";
 import { LookPanel } from "./LookPanel";
-import { TheRail } from "./TheRail";
 
 type Status = { text: string; tone: "info" | "error" | "success" } | null;
 
 const mod = (i: number, n: number) => ((i % n) + n) % n;
 
 /**
- * Shop the Look — the runway with the look's pieces beside it, and The Rail
- * below. Every product, photograph, size and price is live catalogue data
+ * Shop the Look — the runway with the look's pieces beside it. Every product, photograph, size and price is live catalogue data
  * (see lib/looks.ts); adding goes through the same cart path as the product
  * page (useAddToCart), without opening the cart drawer over the animation.
  */
-export function ShopTheLook({ looks, railProducts }: { looks: Look[]; railProducts: Product[] }) {
+export function ShopTheLook({ looks }: { looks: Look[] }) {
   if (looks.length === 0) {
     return (
-      <section className="grid min-h-[60svh] place-items-center bg-mist px-6 text-center">
+      <section className="grid min-h-[60svh] place-items-center bg-background px-6 text-center">
         <div>
           <h1 className="font-display text-[2rem] text-ink">Shop the Look</h1>
           <p className="mt-3 text-ink-soft">New looks are on their way.</p>
@@ -44,12 +42,12 @@ export function ShopTheLook({ looks, railProducts }: { looks: Look[]; railProduc
   }
   return (
     <BagFlightProvider>
-      <Experience looks={looks} railProducts={railProducts} />
+      <Experience looks={looks} />
     </BagFlightProvider>
   );
 }
 
-function Experience({ looks, railProducts }: { looks: Look[]; railProducts: Product[] }) {
+function Experience({ looks }: { looks: Look[] }) {
   const reduce = useReducedMotion() ?? false;
   const addToCart = useAddToCart();
   const { openCart } = useCart();
@@ -138,7 +136,8 @@ function Experience({ looks, railProducts }: { looks: Look[]; railProducts: Prod
    * come in it — every CONROY piece is sized by waist. Choices already made
    * are left alone.
    */
-  function chooseSize(product: Product, size: string, within: Product[]) {
+  function chooseSize(product: Product, size: string) {
+    const within = look.pieces;
     setSizes((prev) => {
       const next = { ...prev, [product.handle]: size };
       for (const p of within) {
@@ -184,50 +183,41 @@ function Experience({ looks, railProducts }: { looks: Look[]; railProducts: Prod
   }
 
   return (
-    <>
-      <section aria-label="Shop the look" className="relative bg-mist">
-        {/* Two balanced columns, one screen tall on desktop: runway left, the
-            look's pieces right on a slightly lighter ground. */}
-        <div className="mx-auto grid max-w-[110rem] lg:h-[calc(100svh-81px)] lg:min-h-[640px] lg:grid-cols-[minmax(0,1fr)_minmax(540px,0.9fr)] xl:grid-cols-[minmax(0,1.05fr)_minmax(600px,0.95fr)]">
-          <div className="h-[72svh] min-h-[480px] sm:h-[74svh] lg:h-full lg:min-h-0">
-            <Runway
-              looks={looks}
-              active={active}
-              progress={progress}
-              onDragTo={dragTo}
-              onSettle={settle}
-              onStep={step}
-              onSelect={select}
-            />
-          </div>
-          <div className="border-t border-ink/[0.07] bg-white/45 px-5 pb-10 pt-7 sm:px-8 lg:min-h-0 lg:border-l lg:border-t-0 lg:px-10 lg:py-7 xl:px-12">
-            <LookPanel
-              look={look}
-              sizes={sizes}
-              missing={missing}
-              added={added}
-              lifted={lifted}
-              status={status}
-              onSize={(p, s) => chooseSize(p, s, look.pieces)}
-              onAdd={(p) => add([p], (x) => garments.current.get(x.handle) ?? null)}
-              onComplete={() =>
-                add(look.pieces, (x) => garments.current.get(x.handle) ?? null, `${look.title} is in your bag.`)
-              }
-              onViewBag={openCart}
-              garmentRef={garmentRef}
-            />
-          </div>
+    <section aria-label="Shop the look" className="bg-background">
+      {/* Two columns on a warm off-white page: the runway about 55% wide,
+          the look's pieces beside it; one screen tall from lg up. */}
+      <div className="mx-auto grid max-w-[96rem] gap-y-8 px-5 pb-12 pt-5 sm:px-8 lg:h-[calc(100svh-81px)] lg:min-h-[620px] lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:gap-x-12 lg:px-10 lg:py-6 xl:gap-x-16 xl:px-14">
+        <div className="h-[68svh] min-h-[440px] sm:h-[72svh] lg:h-full lg:min-h-0">
+          <Runway
+            looks={looks}
+            active={active}
+            progress={progress}
+            onDragTo={dragTo}
+            onSettle={settle}
+            onStep={step}
+            onSelect={select}
+          />
         </div>
-      </section>
-
-      <TheRail
-        products={railProducts}
-        sizes={sizes}
-        missing={missing}
-        added={added}
-        onSize={(p, s) => chooseSize(p, s, [p])}
-        onAdd={(p, el) => add([p], () => el)}
-      />
-    </>
+        <div className="lg:min-h-0 lg:py-2">
+          <LookPanel
+            look={look}
+            index={active}
+            count={n}
+            sizes={sizes}
+            missing={missing}
+            added={added}
+            lifted={lifted}
+            status={status}
+            onSize={chooseSize}
+            onAdd={(p) => add([p], (x) => garments.current.get(x.handle) ?? null)}
+            onComplete={() =>
+              add(look.pieces, (x) => garments.current.get(x.handle) ?? null, `${look.title} is in your bag.`)
+            }
+            onViewBag={openCart}
+            garmentRef={garmentRef}
+          />
+        </div>
+      </div>
+    </section>
   );
 }

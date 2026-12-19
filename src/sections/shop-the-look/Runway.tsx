@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  AnimatePresence,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -17,7 +16,6 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/Icons";
 import { cn } from "@/utils/cn";
 import { MODEL_FEATHER } from "./Garment";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 /** Signed distance from `p` to slot `i` on a loop of `n`, in (-n/2, n/2]. */
 export function loopDistance(i: number, p: number, n: number): number {
@@ -75,7 +73,7 @@ export function Runway({
     <div className="flex h-full flex-col">
     <div
       ref={stage}
-      className="relative isolate min-h-0 flex-1 select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+      className="relative isolate min-h-0 flex-1 select-none overflow-hidden rounded-[var(--radius-card,4px)] bg-mist outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       tabIndex={0}
       role="region"
       aria-roledescription="carousel"
@@ -134,37 +132,15 @@ export function Runway({
 
       <DragCursor stage={stage} dragging={dragging} />
 
-      {/* Caption, top left */}
-      <div className="pointer-events-none absolute left-5 top-5 z-[60] sm:left-8 sm:top-7">
-        <h1 className="nav-label text-ink">Shop the Look</h1>
-        <p className="mt-1 text-[0.6875rem] uppercase tracking-[0.16em] text-stone">Styled by CONROY</p>
-      </div>
-
     </div>
 
-      {/* Look number, title and controls: their own strip under the stage,
-          so nothing sits over the models. */}
-      <div className="flex items-center justify-between gap-4 border-t border-ink/[0.07] px-5 py-4 sm:px-8 lg:px-10 lg:py-5">
-        <div className="min-w-0">
-          <p className="text-[0.6875rem] uppercase tracking-[0.18em] text-stone tabular-nums">
-            Look {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+      {/* Pagination and arrows, under the stage. */}
+      <div className="flex items-center justify-between gap-4 pt-4">
+        <div className="flex items-center gap-4">
+          <p className="text-[0.6875rem] uppercase tracking-[0.18em] text-stone tabular-nums" aria-hidden>
+            {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
           </p>
-          <div className="relative mt-0.5 h-[2rem] overflow-hidden sm:h-[2.4rem]">
-            <AnimatePresence initial={false} mode="popLayout">
-              <motion.p
-                key={look.id}
-                className="truncate font-display text-[1.3rem] leading-[1.55] text-ink sm:text-[1.7rem] sm:leading-[1.4]"
-                initial={{ y: reduce ? 0 : "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: reduce ? 0 : "-100%", opacity: 0 }}
-                transition={{ duration: 0.45, ease: EASE }}
-              >
-                {look.title}
-              </motion.p>
-            </AnimatePresence>
-          </div>
-          {/* Progress: one tick per look. */}
-          <div className="mt-2 flex gap-1.5" aria-hidden>
+          <div className="flex gap-1.5" aria-hidden>
             {looks.map((l, i) => (
               <span
                 key={l.id}

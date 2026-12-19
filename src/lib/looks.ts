@@ -54,15 +54,15 @@ function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-/** Split a department into looks of three; a lone leftover joins the last look's pair. */
+/** Split a department into looks of at most three; a lone leftover makes the last two looks pairs. */
 function chunk(products: Product[]): Product[][] {
   const groups: Product[][] = [];
   for (let i = 0; i < products.length; i += PIECES_PER_LOOK) {
     groups.push(products.slice(i, i + PIECES_PER_LOOK));
   }
-  // A one-piece "look" is just a product page; fold it into the previous one.
+  // A one-piece "look" is just a product page: 3 + 1 becomes 2 + 2.
   if (groups.length > 1 && groups[groups.length - 1].length === 1) {
-    groups[groups.length - 2].push(...groups.pop()!);
+    groups[groups.length - 1].unshift(groups[groups.length - 2].pop()!);
   }
   return groups;
 }
@@ -112,13 +112,13 @@ export function shortDescription(p: Product): string {
 }
 
 /**
- * The photograph of a piece from behind, for the rail's "other side" view:
- * the image whose alt text names the back view (not a pocket or patch
- * detail). Falls back to the second photograph, then the first.
+ * One factual line about a look, from its pieces' own catalogue colours:
+ * "Ivory, Olive Green and Tan linen trousers, styled together."
  */
-export function backImage(p: Product): Product["images"][number] {
-  const back = p.images.find(
-    (img) => /\bback\b/i.test(img.alt ?? "") && !/pocket|patch|detail|angle|alternate/i.test(img.alt ?? ""),
-  );
-  return back ?? p.images[1] ?? p.images[0];
+export function describeLook(look: Look): string {
+  const colours = [...new Set(look.pieces.map((p) => p.color?.trim()).filter(Boolean))];
+  const list =
+    colours.length > 1 ? `${colours.slice(0, -1).join(", ")} and ${colours[colours.length - 1]}` : colours[0] ?? "";
+  const what = `${look.category.toLowerCase()} trousers`;
+  return `${list ? `${list} ${what}` : what[0].toUpperCase() + what.slice(1)}, styled together. Choose your waist size once — it carries across the look.`;
 }

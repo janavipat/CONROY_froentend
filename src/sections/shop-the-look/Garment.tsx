@@ -62,23 +62,6 @@ export const GarmentCrop = forwardRef<
   );
 });
 
-/** A trouser hanger: hook, bar and two clips. Drawn, not photographed. */
-export function Hanger({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 100 34" fill="none" aria-hidden className={cn("block w-[72%]", className)}>
-      <path
-        d="M50 22 V13 C50 9 54 8.5 54 5.5 C54 3 52 1.5 50 1.5 C47.8 1.5 46.3 3 46.3 5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <rect x="6" y="21" width="88" height="3.2" rx="1.6" fill="currentColor" />
-      <rect x="14" y="23.5" width="7" height="10" rx="1" fill="currentColor" opacity=".85" />
-      <rect x="79" y="23.5" width="7" height="10" rx="1" fill="currentColor" opacity=".85" />
-    </svg>
-  );
-}
-
 /** Feathered full-length photograph, for the runway. */
 export const MODEL_FEATHER: React.CSSProperties = {
   maskImage:

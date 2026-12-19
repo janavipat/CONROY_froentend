@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { browseProducts } from "@/services/browse";
-import { buildLooks, isShoppable } from "@/lib/looks";
+import { buildLooks } from "@/lib/looks";
 import { ShopTheLook } from "@/sections/shop-the-look/ShopTheLook";
 
 export const metadata: Metadata = {
@@ -22,8 +22,7 @@ export const metadata: Metadata = {
 export default async function ShopTheLookPage() {
   const products = await browseProducts({});
   const looks = buildLooks(products);
-  const railProducts = products.filter(isShoppable);
 
-  // Full-screen: the runway carries the page title, so there is no banner.
-  return <ShopTheLook looks={looks} railProducts={railProducts} />;
+  // One screen: the runway and the look's pieces; the panel carries the title.
+  return <ShopTheLook looks={looks} />;
 }
