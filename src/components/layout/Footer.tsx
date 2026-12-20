@@ -34,7 +34,7 @@ function LinkList({ links }: { links: { label: string; href: string }[] }) {
 export function Footer() {
   const year = 2026;
   return (
-    <footer className="border-t border-line bg-background">
+    <footer className="border-t border-line bg-denim-deep [--color-ink:#f8f6f1] [--color-ink-soft:#c3cddb] [--color-stone:#9fb0c6] [--color-line:#2a4263] [--color-accent:#ffffff]">
       <Container className="pt-14 pb-10 lg:pt-20 lg:pb-14">
         <div className="grid gap-12 lg:grid-cols-[1.1fr_2fr] lg:gap-20">
           {/* Brand + newsletter */}

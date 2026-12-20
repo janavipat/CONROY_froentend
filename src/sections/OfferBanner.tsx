@@ -17,7 +17,7 @@ import { OFFER_CAMPAIGN } from "@/lib/offer-campaign";
  */
 export function OfferBanner() {
   return (
-    <section aria-label="Special offer" className="bg-ink text-white">
+    <section aria-label="Special offer" className="bg-denim text-white">
       <Container className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2.5 py-3.5 sm:py-4 lg:justify-between">
         {/* Label and headline stack tightly so the campaign line is present
             without turning the strip into a band. Both go on a phone: the

@@ -130,7 +130,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <p className="micro-label">{productLabel(product)}</p>
             {product.badge && (
-              <span className="rounded-(--radius-button) bg-red-600 px-1.5 py-1 text-[0.5rem] font-medium uppercase leading-none tracking-[0.08em] text-white">
+              <span className="rounded-(--radius-button) bg-clay px-1.5 py-1 text-[0.5rem] font-medium uppercase leading-none tracking-[0.08em] text-white">
                 {product.badge}
               </span>
             )}

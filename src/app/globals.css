@@ -16,28 +16,32 @@
      steps of the same neutral, so a change of section reads as a change of
      light rather than a change of colour. */
   --color-white: #ffffff;
-  --color-background: #f6f5f2; /* off white — the page ground */
-  --color-paper: #efeeea; /* alt section band */
-  --color-mist: #e6e5e1; /* image backdrops — sits close to the studio grey
+  --color-background: #ffffff; /* white — the page ground (Ivory & Denim) */
+  --color-paper: #f8f6f1; /* warm ivory — alt section band */
+  --color-mist: #f3f1ec; /* image backdrops — sits close to the studio grey
                             behind the product photography, so a loading or
                             letterboxed frame doesn't flash a different tone */
-  --color-ink: #0a0a0b; /* deep black — headings and primary type */
-  --color-ink-soft: #45454a; /* body copy — black softened, never grey-blue */
-  --color-stone: #8b8b8f; /* muted labels */
-  --color-line: #dedcd7; /* hairline borders — barely there */
+  --color-ink: #111114; /* deep black — headings and primary type */
+  --color-ink-soft: #4a4a50; /* body copy — black softened, never grey-blue */
+  --color-stone: #65656b; /* muted labels — AA on white, ivory and sand */
+  --color-line: #e7e4de; /* hairline borders — barely there */
 
   /* Neutral section blocks (aliases kept for existing usages) */
-  --color-sky: #efeeea;
-  --color-sage: #eae9e5;
-  --color-cream: #f6f5f2; /* the off-white, for type on dark grounds */
+  --color-sky: #f8f6f1;
+  --color-sage: #efe8dc; /* light sand */
+  --color-cream: #f8f6f1; /* the off-white, for type on dark grounds */
 
   /* Accent — CONROY royal blue. One colour, used for emphasis, links, hover
      and the odd fill. Never a gradient. */
-  --color-accent: #1f3bc8;
-  --color-royal: #1f3bc8;
+  --color-accent: #1f3a5f; /* deep denim */
+  --color-royal: #1f3a5f;
+  --color-denim: #1f3a5f;
+  --color-denim-deep: #172c48;
+  --color-sand: #efe8dc;
+  --color-clay: #a0583a; /* sale */
   /* Legacy alias: the old gold. Mapped onto royal so nothing is left stranded
      in a colour the brand no longer uses. */
-  --color-gold: #1f3bc8;
+  --color-gold: #1f3a5f;
 
   /* Semantic */
   --color-foreground: var(--color-ink-soft);

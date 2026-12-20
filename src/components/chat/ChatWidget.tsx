@@ -201,7 +201,7 @@ export function ChatWidget() {
            the same near-black as the header and footer. Hover darkens to
            #1DA851, the same hue a shade down. Position, size, icon and
            behaviour are untouched. */
-        className="fixed bottom-6 right-4 z-[90] grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition-colors hover:bg-[#1DA851] sm:right-6"
+        className="fixed bottom-6 right-4 z-[90] grid h-14 w-14 place-items-center rounded-full bg-denim text-white shadow-lg transition-colors hover:bg-denim-deep sm:right-6"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
